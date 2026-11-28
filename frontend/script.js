@@ -7,7 +7,10 @@
 
 const API_BASE = "http://127.0.0.1:8000";
 
-// Repository elements
+// ========================================
+// REPOSITORY ELEMENTS
+// ========================================
+
 const button = document.getElementById("analyzeBtn");
 const input = document.getElementById("repoUrl");
 const status = document.getElementById("status");
@@ -53,8 +56,8 @@ const qualityFindings = document.getElementById("qualityFindings");
 // COMMON HELPERS
 // ========================================
 
-async function fetchJSON(url) {
-    const response = await fetch(url);
+async function fetchJSON(url, options = {}) {
+    const response = await fetch(url, options);
 
     let data;
 
@@ -65,8 +68,12 @@ async function fetchJSON(url) {
     }
 
     if (!response.ok) {
+        const detail = data.detail || data.message;
+
         throw new Error(
-            data.detail || data.message || `Request failed (${response.status}).`
+            Array.isArray(detail)
+                ? detail.map(item => item.msg || JSON.stringify(item)).join(", ")
+                : detail || `Request failed (${response.status}).`
         );
     }
 
@@ -97,7 +104,10 @@ function resetQualityReview() {
     setText(warningIssues, "0");
     setText(suggestionIssues, "0");
 
-    setText(qualityReviewStatus, "Ready to analyze your repository.");
+    setText(
+        qualityReviewStatus,
+        "Ready to analyze your repository."
+    );
 
     showMessage(
         qualityFindings,
@@ -263,6 +273,8 @@ function renderArchitectureDiagram(architecture) {
 
     container.replaceChildren();
 
+    architecture = architecture || {};
+
     const layers = [
         {
             title: "Frontend Layer",
@@ -286,10 +298,7 @@ function renderArchitectureDiagram(architecture) {
 
     svg.setAttribute("viewBox", "0 0 700 460");
     svg.setAttribute("role", "img");
-    svg.setAttribute(
-        "aria-label",
-        "Repository architecture diagram"
-    );
+    svg.setAttribute("aria-label", "Repository architecture diagram");
 
     const positions = [20, 170, 320];
 
@@ -337,7 +346,7 @@ function renderArchitectureDiagram(architecture) {
         itemText.setAttribute("font-size", "12");
         itemText.setAttribute("text-anchor", "middle");
 
-        const items = layer.items.length
+        const items = Array.isArray(layer.items) && layer.items.length
             ? layer.items.slice(0, 3)
             : ["Not detected"];
 
@@ -407,10 +416,7 @@ function renderAnalytics(data) {
         languageDistributionChart = new Chart(canvas, {
             type: "doughnut",
             data: {
-                labels: labels.length
-                    ? labels
-                    : ["No languages detected"],
-
+                labels: labels.length ? labels : ["No languages detected"],
                 datasets: [{
                     data: counts.length ? counts : [1],
                     backgroundColor: [
@@ -466,9 +472,10 @@ function renderAnalytics(data) {
             label.textContent = item.label;
 
             const value = document.createElement("strong");
-            value.textContent = item.values?.length
-                ? item.values.join(", ")
-                : "Not detected";
+            value.textContent =
+                Array.isArray(item.values) && item.values.length
+                    ? item.values.join(", ")
+                    : "Not detected";
 
             row.append(label, value);
             technologyContainer.appendChild(row);
@@ -481,11 +488,14 @@ function renderAnalytics(data) {
 // ========================================
 
 async function loadArchitecture() {
-    if (!currentRepository) return;
+    if (!currentRepository || !architectureResults) return;
 
     architectureResults.hidden = false;
-    architectureStatus.textContent =
-        "Analyzing repository architecture...";
+
+    setText(
+        architectureStatus,
+        "Analyzing repository architecture..."
+    );
 
     try {
         const data = await fetchJSON(
@@ -508,12 +518,16 @@ async function loadArchitecture() {
         renderArchitectureDiagram(architecture);
         renderAnalytics(data);
 
-        architectureStatus.textContent =
-            `Architecture analysis completed. ${data.summary?.total_files ?? 0} files found and ${data.summary?.files_inspected ?? 0} files inspected.`;
+        setText(
+            architectureStatus,
+            `Architecture analysis completed. ${data.summary?.total_files ?? 0} files found and ${data.summary?.files_inspected ?? 0} files inspected.`
+        );
 
     } catch (error) {
-        architectureStatus.textContent =
-            "Architecture analysis failed: " + error.message;
+        setText(
+            architectureStatus,
+            "Architecture analysis failed: " + error.message
+        );
     }
 }
 
@@ -577,14 +591,19 @@ function renderAIAnalysis(report) {
 }
 
 async function loadAIAnalysis() {
-    if (!currentRepository) return;
+    if (!currentRepository || !aiAnalysisResults) return;
 
     aiAnalysisResults.hidden = false;
 
-    aiAnalysisStatus.textContent =
-        "Gemini is analyzing actual repository source code. Please wait...";
+    setText(
+        aiAnalysisStatus,
+        "Gemini is analyzing actual repository source code. Please wait..."
+    );
 
-    aiAnalysisContent.replaceChildren();
+    if (aiAnalysisContent) {
+        aiAnalysisContent.replaceChildren();
+    }
+
     setText(aiAnalysisFiles, "");
 
     try {
@@ -604,8 +623,10 @@ async function loadAIAnalysis() {
                 ? data.inspected_files.length
                 : 0);
 
-        aiAnalysisStatus.textContent =
-            "AI repository analysis completed successfully!";
+        setText(
+            aiAnalysisStatus,
+            "AI repository analysis completed successfully!"
+        );
 
         setText(
             aiAnalysisFiles,
@@ -613,8 +634,10 @@ async function loadAIAnalysis() {
         );
 
     } catch (error) {
-        aiAnalysisStatus.textContent =
-            "AI analysis failed: " + error.message;
+        setText(
+            aiAnalysisStatus,
+            "AI analysis failed: " + error.message
+        );
 
         showMessage(
             aiAnalysisContent,
@@ -654,13 +677,11 @@ function renderQualityFindings(findings) {
             : "suggestion";
 
         const severity = document.createElement("span");
-        severity.className =
-            "finding-meta finding-" + safeLevel;
+        severity.className = "finding-meta finding-" + safeLevel;
         severity.textContent = safeLevel.toUpperCase();
 
         const title = document.createElement("h4");
-        title.textContent =
-            finding.title || "Code review finding";
+        title.textContent = finding.title || "Code review finding";
 
         const file = document.createElement("p");
         file.className = "finding-file";
@@ -715,7 +736,9 @@ async function loadCodeReview() {
     runCodeReviewBtn.disabled = true;
     runCodeReviewBtn.textContent = "Analyzing repository...";
 
-    qualitySection.hidden = false;
+    if (qualitySection) {
+        qualitySection.hidden = false;
+    }
 
     setText(
         qualityReviewStatus,
@@ -736,6 +759,7 @@ async function loadCodeReview() {
         const counts = data.counts || {};
 
         setText(qualityScore, data.score ?? "--");
+
         setText(
             qualityScoreLabel,
             data.score_label || "Analysis completed"
@@ -786,18 +810,20 @@ if (runCodeReviewBtn) {
 
 if (button) {
     button.addEventListener("click", async () => {
-        const url = input.value.trim();
+        const url = input?.value.trim() || "";
 
         if (!url) {
-            status.textContent =
-                "Please enter a GitHub repository URL.";
+            setText(status, "Please enter a GitHub repository URL.");
             return;
         }
 
         button.disabled = true;
-        panel.hidden = true;
-        status.textContent = "Connecting to GitHub...";
 
+        if (panel) {
+            panel.hidden = true;
+        }
+
+        setText(status, "Connecting to GitHub...");
         currentRepository = null;
 
         try {
@@ -842,16 +868,20 @@ if (button) {
             );
 
             const repoLink = document.getElementById("repoLink");
-            repoLink.href = currentRepository.url;
+
+            if (repoLink) {
+                repoLink.href = currentRepository.url;
+            }
 
             // Reset previous results
-            treeExplorer.hidden = true;
-            treeContainer.replaceChildren();
+            if (treeExplorer) treeExplorer.hidden = true;
+            if (treeContainer) treeContainer.replaceChildren();
+
             setText(treeStatus, "");
 
-            fileViewer.hidden = true;
-            architectureResults.hidden = true;
-            aiAnalysisResults.hidden = true;
+            if (fileViewer) fileViewer.hidden = true;
+            if (architectureResults) architectureResults.hidden = true;
+            if (aiAnalysisResults) aiAnalysisResults.hidden = true;
 
             if (aiAnalysisContent) {
                 aiAnalysisContent.replaceChildren();
@@ -872,17 +902,21 @@ if (button) {
                 analyticsSection.hidden = true;
             }
 
-            qualitySection.hidden = false;
+            if (qualitySection) {
+                qualitySection.hidden = false;
+            }
+
             resetQualityReview();
 
-            panel.hidden = false;
+            if (panel) {
+                panel.hidden = false;
+            }
 
-            status.textContent =
-                "Repository connected successfully!";
+            setText(status, "Repository connected successfully!");
 
         } catch (error) {
             currentRepository = null;
-            status.textContent = error.message;
+            setText(status, error.message);
 
         } finally {
             button.disabled = false;
@@ -897,22 +931,36 @@ if (button) {
 if (repositoryButton) {
     repositoryButton.addEventListener("click", async () => {
         if (!currentRepository) {
-            status.textContent = "Connect a repository first.";
+            setText(status, "Connect a repository first.");
             return;
         }
 
-        document.getElementById("prSection").hidden = true;
+        const prSectionElement = document.getElementById("prSection");
+
+        if (prSectionElement) {
+            prSectionElement.hidden = true;
+        }
 
         repositoryButton.disabled = true;
-        treeExplorer.hidden = false;
-        treeStatus.textContent =
-            "Fetching repository structure...";
 
-        treeContainer.replaceChildren();
-        fileViewer.hidden = true;
+        if (treeExplorer) {
+            treeExplorer.hidden = false;
+        }
 
-        status.textContent =
-            "Loading repository: " + currentRepository.full_name;
+        setText(treeStatus, "Fetching repository structure...");
+
+        if (treeContainer) {
+            treeContainer.replaceChildren();
+        }
+
+        if (fileViewer) {
+            fileViewer.hidden = true;
+        }
+
+        setText(
+            status,
+            "Loading repository: " + currentRepository.full_name
+        );
 
         try {
             const data = await fetchJSON(
@@ -1013,28 +1061,35 @@ if (repositoryButton) {
                     });
             }
 
+            if (!treeContainer) {
+                throw new Error("Repository tree container was not found.");
+            }
+
             renderTree(root, treeContainer);
 
             await loadArchitecture();
             await loadAIAnalysis();
 
-            treeStatus.textContent = data.truncated
-                ? "Warning: GitHub returned a truncated repository tree."
-                : "Repository structure loaded successfully!";
+            setText(
+                treeStatus,
+                data.truncated
+                    ? "Warning: GitHub returned a truncated repository tree."
+                    : "Repository structure loaded successfully!"
+            );
 
-            status.textContent =
-                "Repository explorer ready: " +
-                currentRepository.full_name;
+            setText(
+                status,
+                "Repository explorer ready: " + currentRepository.full_name
+            );
 
-            treeExplorer.scrollIntoView({
+            treeExplorer?.scrollIntoView({
                 behavior: "smooth",
                 block: "start"
             });
 
         } catch (error) {
-            treeStatus.textContent = error.message;
-            status.textContent =
-                "Repository analysis could not load.";
+            setText(treeStatus, error.message);
+            setText(status, "Repository analysis could not load.");
 
         } finally {
             repositoryButton.disabled = false;
@@ -1056,13 +1111,14 @@ if (treeContainer) {
 
         if (!path) return;
 
-        fileViewer.hidden = false;
+        if (fileViewer) {
+            fileViewer.hidden = false;
+        }
 
-        selectedFileName.textContent = path.split("/").pop();
-        selectedFilePath.textContent = path;
-        fileSize.textContent = "";
-
-        fileContent.textContent = "Loading file content...";
+        setText(selectedFileName, path.split("/").pop());
+        setText(selectedFilePath, path);
+        setText(fileSize, "");
+        setText(fileContent, "Loading file content...");
 
         treeContainer.querySelectorAll(".tree-file").forEach(file => {
             file.disabled = true;
@@ -1073,23 +1129,23 @@ if (treeContainer) {
                 `${API_BASE}/api/repository/file?url=${encodeURIComponent(currentRepository.url)}&path=${encodeURIComponent(path)}`
             );
 
-            fileContent.textContent = data.content;
+            setText(fileContent, data.content);
 
-            fileSize.textContent =
-                `${Number(data.size || 0).toLocaleString()} bytes`;
+            setText(
+                fileSize,
+                `${Number(data.size || 0).toLocaleString()} bytes`
+            );
 
-            status.textContent = "File loaded: " + path;
+            setText(status, "File loaded: " + path);
 
-            fileViewer.scrollIntoView({
+            fileViewer?.scrollIntoView({
                 behavior: "smooth",
                 block: "start"
             });
 
         } catch (error) {
-            fileContent.textContent =
-                "Error: " + error.message;
-
-            status.textContent = error.message;
+            setText(fileContent, "Error: " + error.message);
+            setText(status, error.message);
 
         } finally {
             treeContainer.querySelectorAll(".tree-file").forEach(file => {
@@ -1098,11 +1154,218 @@ if (treeContainer) {
         }
     });
 }
-
 // ========================================
-// PULL REQUEST SELECTION
+// AUTOMATED PULL REQUEST DISCOVERY
 // ========================================
 
+const prDiscoveryRepoUrl =
+    document.getElementById("prDiscoveryRepoUrl");
+
+const loadPullRequestsButton =
+    document.getElementById("loadPullRequests");
+
+const prDiscoveryList =
+    document.getElementById("prDiscoveryList");
+
+const prDiscoveryStatus =
+    document.getElementById("prDiscoveryStatus");
+
+const prDiscoveryCount =
+    document.getElementById("prDiscoveryCount");
+
+const prFilterButtons =
+    document.querySelectorAll(".pr-filter");
+
+let currentPRState = "open";
+let discoveredPullRequests = [];
+
+function setPRDiscoveryStatus(message) {
+    if (prDiscoveryStatus) {
+        prDiscoveryStatus.textContent = message;
+    }
+}
+
+// Load pull requests from GitHub
+async function loadRepositoryPullRequests() {
+    const repositoryUrl =
+        prDiscoveryRepoUrl?.value.trim() || "";
+
+    if (!repositoryUrl) {
+        setPRDiscoveryStatus("Please enter a GitHub repository URL.");
+        prDiscoveryRepoUrl?.focus();
+        return;
+    }
+
+    if (!isValidGitHubRepositoryUrl(repositoryUrl)) {
+        setPRDiscoveryStatus(
+            "Enter a valid URL, such as https://github.com/owner/repository"
+        );
+        prDiscoveryRepoUrl?.focus();
+        return;
+    }
+
+    loadPullRequestsButton.disabled = true;
+    loadPullRequestsButton.textContent = "Loading...";
+
+    if (prDiscoveryList) {
+        prDiscoveryList.replaceChildren();
+    }
+
+    setPRDiscoveryStatus("Fetching pull requests from GitHub...");
+
+    try {
+        const endpoint =
+            `${API_BASE}/api/repository/pull-requests` +
+            `?url=${encodeURIComponent(repositoryUrl)}` +
+            `&state=${encodeURIComponent(currentPRState)}`;
+
+        const response = await fetch(endpoint, {
+            headers: {
+                Accept: "application/json"
+            }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                data.detail || "Unable to fetch pull requests."
+            );
+        }
+
+        discoveredPullRequests = data.pull_requests || [];
+
+        if (prDiscoveryCount) {
+            prDiscoveryCount.textContent =
+                `${data.total} pull request(s)`;
+        }
+
+        renderDiscoveredPullRequests();
+
+        setPRDiscoveryStatus(
+            discoveredPullRequests.length
+                ? `Successfully loaded pull requests from ${data.repository}.`
+                : `No ${currentPRState} pull requests found.`
+        );
+
+    } catch (error) {
+        setPRDiscoveryStatus(error.message);
+
+        console.error(
+            "Pull request discovery error:",
+            error
+        );
+
+    } finally {
+        loadPullRequestsButton.disabled = false;
+        loadPullRequestsButton.textContent = "Load Pull Requests →";
+    }
+}
+
+// Render discovered PR cards
+function renderDiscoveredPullRequests() {
+    if (!prDiscoveryList) return;
+
+    prDiscoveryList.replaceChildren();
+
+    discoveredPullRequests.forEach(pr => {
+        const card = document.createElement("article");
+        card.className = "pr-discovery-item";
+
+        const heading = document.createElement("div");
+        heading.className = "pr-discovery-item-heading";
+
+        const title = document.createElement("h4");
+        title.textContent = `#${pr.number} ${pr.title}`;
+
+        const state = document.createElement("span");
+        state.className = `pr-state-badge ${pr.state}`;
+        state.textContent = pr.merged
+            ? "Merged"
+            : pr.state;
+
+        heading.append(title, state);
+
+        const details = document.createElement("p");
+        details.className = "pr-discovery-meta";
+        details.textContent =
+            `By ${pr.author} · ${pr.head_branch} → ${pr.base_branch}`;
+
+        const date = document.createElement("p");
+        date.className = "pr-discovery-date";
+        date.textContent =
+            `Created: ${new Date(pr.created_at).toLocaleDateString()}`;
+
+        const actions = document.createElement("div");
+        actions.className = "pr-discovery-actions";
+
+        const githubLink = document.createElement("a");
+        githubLink.href = pr.html_url;
+        githubLink.target = "_blank";
+        githubLink.rel = "noopener noreferrer";
+        githubLink.textContent = "View on GitHub";
+
+        const reviewButton = document.createElement("button");
+        reviewButton.type = "button";
+        reviewButton.className = "pr-review-btn";
+        reviewButton.textContent = "✦ Review with AI";
+
+        reviewButton.addEventListener("click", () => {
+            if (prRepoUrl) {
+                prRepoUrl.value =
+                    prDiscoveryRepoUrl.value.trim();
+            }
+
+            if (prNumberInput) {
+                prNumberInput.value = pr.number;
+            }
+
+            preparePullRequestDashboard();
+
+            if (prReviewStatus) {
+                prReviewStatus.textContent =
+                    `Ready to review pull request #${pr.number}.`;
+            }
+
+            if (continuePRButton) {
+                continuePRButton.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center"
+                });
+            }
+        });
+
+        actions.append(githubLink, reviewButton);
+
+        card.append(heading, details, date, actions);
+
+        prDiscoveryList.appendChild(card);
+    });
+}
+
+// Filter buttons
+prFilterButtons.forEach(button => {
+    button.addEventListener("click", () => {
+        currentPRState = button.dataset.prState;
+
+        prFilterButtons.forEach(item => {
+            item.classList.toggle(
+                "active",
+                item === button
+            );
+        });
+
+        loadRepositoryPullRequests();
+    });
+});
+
+// Load button
+if (loadPullRequestsButton) {
+    loadPullRequestsButton.addEventListener(
+        "click",
+        loadRepositoryPullRequests
+    );
+}
 // ========================================
 // PULL REQUEST REVIEW DASHBOARD
 // ========================================
@@ -1131,8 +1394,7 @@ const prResults =
 const prFindingsList =
     document.getElementById("prFindingsList");
 
-
-// Validate that the entered URL points to a GitHub repository.
+// Validate GitHub repository URL
 function isValidGitHubRepositoryUrl(value) {
     try {
         const parsed = new URL(value);
@@ -1159,8 +1421,7 @@ function isValidGitHubRepositoryUrl(value) {
     }
 }
 
-
-// Hide other analysis panels when opening PR review.
+// Prepare PR dashboard
 function preparePullRequestDashboard() {
     if (!prSection) return;
 
@@ -1198,8 +1459,7 @@ function preparePullRequestDashboard() {
     });
 }
 
-
-// Open the PR dashboard from the existing Pull Requests button.
+// Open PR dashboard
 if (pullRequestButton) {
     pullRequestButton.addEventListener("click", () => {
         preparePullRequestDashboard();
@@ -1219,8 +1479,7 @@ if (pullRequestButton) {
     });
 }
 
-
-// Animate the PR quality score and circular progress indicator.
+// Animate PR score
 function animatePRScore(score) {
     const scoreElement =
         document.getElementById("prQualityScore");
@@ -1267,8 +1526,7 @@ function animatePRScore(score) {
     requestAnimationFrame(updateScore);
 }
 
-
-// Render findings safely using DOM elements and textContent.
+// Render PR findings
 function renderPRFindings(findings) {
     if (!prFindingsList) return;
 
@@ -1315,8 +1573,7 @@ function renderPRFindings(findings) {
         const titleArea = document.createElement("div");
 
         const severityBadge = document.createElement("span");
-        severityBadge.className =
-            "pr-severity " + severity;
+        severityBadge.className = "pr-severity " + severity;
         severityBadge.textContent = severity.toUpperCase();
 
         const title = document.createElement("strong");
@@ -1358,9 +1615,7 @@ function renderPRFindings(findings) {
 
         if (finding.evidence) {
             const evidence = document.createElement("p");
-            evidence.textContent =
-                "Evidence: " + finding.evidence;
-
+            evidence.textContent = "Evidence: " + finding.evidence;
             details.appendChild(evidence);
         }
 
@@ -1377,13 +1632,11 @@ function renderPRFindings(findings) {
     });
 }
 
-
-// Display the completed PR review response.
+// Display PR review results
 function renderPRResults(data) {
     if (!prResults) return;
 
     const counts = data.counts || {};
-
     const score = Number(data.quality_score ?? 0);
 
     setText(
@@ -1452,18 +1705,13 @@ function renderPRResults(data) {
     });
 }
 
-
-// Run the actual AI Pull Request Review.
+// Run actual AI Pull Request Review
 async function runPullRequestReview() {
     if (!continuePRButton) return;
 
-    const repositoryUrl =
-        prRepoUrl?.value.trim() || "";
+    const repositoryUrl = prRepoUrl?.value.trim() || "";
+    const pullRequestNumber = prNumberInput?.value.trim() || "";
 
-    const pullRequestNumber =
-        prNumberInput?.value.trim() || "";
-
-    // Validate repository URL.
     if (!repositoryUrl) {
         setText(
             prReviewStatus,
@@ -1484,7 +1732,6 @@ async function runPullRequestReview() {
         return;
     }
 
-    // Validate pull request number.
     if (!/^[1-9]\d*$/.test(pullRequestNumber)) {
         setText(
             prReviewStatus,
@@ -1525,9 +1772,7 @@ async function runPullRequestReview() {
         try {
             data = await response.json();
         } catch {
-            throw new Error(
-                "The server returned an invalid response."
-            );
+            throw new Error("The server returned an invalid response.");
         }
 
         if (!response.ok) {
@@ -1542,7 +1787,8 @@ async function runPullRequestReview() {
 
         if (data.success === false) {
             throw new Error(
-                data.message || "The pull request review could not be completed."
+                data.message ||
+                "The pull request review could not be completed."
             );
         }
 
@@ -1574,8 +1820,7 @@ async function runPullRequestReview() {
     }
 }
 
-
-// Attach the PR review button.
+// Attach PR review button
 if (continuePRButton) {
     continuePRButton.addEventListener(
         "click",
@@ -1584,6 +1829,7 @@ if (continuePRButton) {
 } else {
     console.error("HTML element #continuePR was not found.");
 }
+
 // ========================================
 // SIDEBAR NAVIGATION
 // ========================================
@@ -1601,6 +1847,7 @@ const navigationTargets = {
     "review-history": "#reviewHistorySection"
 };
 
+// Sidebar toggle
 if (sidebarToggle && appShell) {
     sidebarToggle.addEventListener("click", () => {
         if (window.innerWidth <= 768) {
@@ -1611,50 +1858,58 @@ if (sidebarToggle && appShell) {
     });
 }
 
+// Navigation items
 document.querySelectorAll(".sidebar-nav .nav-item").forEach(item => {
     item.addEventListener("click", () => {
         const page = item.dataset.page;
-        if (page === "review-history") {
-    document.querySelectorAll(".sidebar-nav .nav-item")
-        .forEach(nav => nav.classList.remove("active"));
-
-    item.classList.add("active");
-
-    document.querySelectorAll(".navigation-content section").forEach(section => {
-        if (section.id === "reviewHistorySection") {
-            section.hidden = false;
-        }
-    });
-
-    if (window.innerWidth <= 768) {
-        appShell.classList.remove("mobile-sidebar-open");
-    }
-
-    loadReviewHistory();
-    return;
-}
-        const targetSelector = navigationTargets[page];
 
         document.querySelectorAll(".sidebar-nav .nav-item")
             .forEach(nav => nav.classList.remove("active"));
 
         item.classList.add("active");
-        // Open Pull Request dashboard directly from the sidebar.
-if (page === "pull-requests") {
-    preparePullRequestDashboard();
 
-    if (window.innerWidth <= 768) {
-        appShell.classList.remove("mobile-sidebar-open");
-    }
+        // Review History
+        if (page === "review-history") {
+            const historySection =
+                document.getElementById("reviewHistorySection");
 
-    return;
-}
+            if (historySection) {
+                historySection.hidden = false;
+
+                historySection.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+            }
+
+            if (appShell && window.innerWidth <= 768) {
+                appShell.classList.remove("mobile-sidebar-open");
+            }
+
+            loadReviewHistory();
+            return;
+        }
+
+        // Pull Requests
+        if (page === "pull-requests") {
+            preparePullRequestDashboard();
+
+            if (appShell && window.innerWidth <= 768) {
+                appShell.classList.remove("mobile-sidebar-open");
+            }
+
+            return;
+        }
+
+        const targetSelector = navigationTargets[page];
 
         if (!targetSelector) {
-            status.textContent =
+            setText(
+                status,
                 page === "history"
                     ? "Analysis History is coming soon."
-                    : "Settings is coming soon.";
+                    : "Settings is coming soon."
+            );
             return;
         }
 
@@ -1663,12 +1918,17 @@ if (page === "pull-requests") {
         if (
             !target ||
             target.hidden ||
-            (panel.hidden &&
+            (
+                panel &&
+                panel.hidden &&
                 page !== "dashboard" &&
-                page !== "repositories")
+                page !== "repositories"
+            )
         ) {
-            status.textContent =
-                "Please connect a repository and run the required analysis first.";
+            setText(
+                status,
+                "Please connect a repository and run the required analysis first."
+            );
             return;
         }
 
@@ -1677,23 +1937,11 @@ if (page === "pull-requests") {
             block: "start"
         });
 
-        if (window.innerWidth <= 768) {
+        if (appShell && window.innerWidth <= 768) {
             appShell.classList.remove("mobile-sidebar-open");
         }
     });
 });
-
-// ========================================
-// INITIALIZATION
-// ========================================
-
-console.log("CodeRubric JavaScript loaded successfully.");
-
-if (!runCodeReviewBtn) {
-    console.error(
-        "Code review button missing. Check HTML id='runCodeReviewBtn'."
-    );
-}
 
 // ========================================
 // REVIEW HISTORY
@@ -1710,8 +1958,17 @@ async function loadReviewHistory() {
     const criticalElement = document.getElementById("historyCritical");
     const warningsElement = document.getElementById("historyWarnings");
 
+    if (!section || !historyStatus || !historyRows) {
+        console.error("Review History HTML elements are missing.");
+        return;
+    }
+
     section.hidden = false;
-    section.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    section.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
 
     if (historyDetail) {
         historyDetail.hidden = true;
@@ -1722,26 +1979,47 @@ async function loadReviewHistory() {
     historyRows.replaceChildren();
 
     try {
-        const data = await fetchJSON(`${API_BASE}/api/reviews/history`);
-        const reviews = data.reviews || [];
+        const data = await fetchJSON(
+            `${API_BASE}/api/reviews/history`
+        );
 
-        totalElement.textContent = reviews.length;
+        const reviews = Array.isArray(data.reviews)
+            ? data.reviews
+            : [];
+
+        setText(totalElement, reviews.length);
 
         const average = reviews.length
             ? Math.round(
-                reviews.reduce((sum, review) => sum + review.quality_score, 0)
-                / reviews.length
+                reviews.reduce(
+                    (sum, review) =>
+                        sum + (Number(review.quality_score) || 0),
+                    0
+                ) / reviews.length
             )
             : 0;
 
-        averageElement.textContent = reviews.length ? `${average}/100` : "—";
-
-        criticalElement.textContent = reviews.reduce(
-            (sum, review) => sum + (review.counts?.critical || 0), 0
+        setText(
+            averageElement,
+            reviews.length ? `${average}/100` : "—"
         );
 
-        warningsElement.textContent = reviews.reduce(
-            (sum, review) => sum + (review.counts?.warning || 0), 0
+        setText(
+            criticalElement,
+            reviews.reduce(
+                (sum, review) =>
+                    sum + (Number(review.counts?.critical) || 0),
+                0
+            )
+        );
+
+        setText(
+            warningsElement,
+            reviews.reduce(
+                (sum, review) =>
+                    sum + (Number(review.counts?.warning) || 0),
+                0
+            )
         );
 
         if (!reviews.length) {
@@ -1749,14 +2027,15 @@ async function loadReviewHistory() {
             return;
         }
 
-        historyStatus.textContent = `${reviews.length} saved review(s) found.`;
+        historyStatus.textContent =
+            `${reviews.length} saved review(s) found.`;
 
         reviews.forEach(review => {
             const card = document.createElement("article");
-            card.className = "analytics-card";
+            card.className = "analytics-card history-row";
 
             const heading = document.createElement("h3");
-            heading.textContent = review.repository;
+            heading.textContent = review.repository || "Unknown repository";
 
             const details = document.createElement("p");
             details.textContent =
@@ -1764,52 +2043,146 @@ async function loadReviewHistory() {
                 `${review.files_reviewed} files reviewed`;
 
             const date = document.createElement("p");
-            date.textContent = new Date(review.reviewed_at).toLocaleString();
 
+            const reviewedDate = new Date(review.reviewed_at);
+
+            date.textContent = Number.isNaN(reviewedDate.getTime())
+                ? "Date unavailable"
+                : reviewedDate.toLocaleString();
+
+            // View Details
             const viewButton = document.createElement("button");
             viewButton.type = "button";
             viewButton.textContent = "View Details";
+
             viewButton.addEventListener("click", () => {
                 loadReviewDetails(review.id);
             });
 
-            const deleteButton = document.createElement("button");
-            deleteButton.type = "button";
-            deleteButton.textContent = "Delete";
-            deleteButton.addEventListener("click", async () => {
-                if (!confirm("Delete this saved review?")) return;
+            // Export PDF
+            const pdfButton = document.createElement("button");
+            pdfButton.type = "button";
+            pdfButton.textContent = "Export PDF";
+
+            pdfButton.addEventListener("click", async () => {
+                pdfButton.disabled = true;
+                pdfButton.textContent = "Generating PDF...";
+
+                let downloadUrl = null;
 
                 try {
-                    await fetchJSON(
-                        `${API_BASE}/api/reviews/history/${review.id}`,
-                        { method: "DELETE" }
+                    const response = await fetch(
+                        `${API_BASE}/api/reviews/history/${encodeURIComponent(review.id)}/pdf`
                     );
-                    await loadReviewHistory();
+
+                    if (!response.ok) {
+                        let message = "Could not generate PDF.";
+
+                        try {
+                            const errorData = await response.json();
+                            message = errorData.detail || message;
+                        } catch {
+                            // Keep default error message.
+                        }
+
+                        throw new Error(message);
+                    }
+
+                    const blob = await response.blob();
+                    downloadUrl = URL.createObjectURL(blob);
+
+                    const link = document.createElement("a");
+                    link.href = downloadUrl;
+                    link.download =
+                        `CodeRubric_PR_${review.id}_Review.pdf`;
+
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+
                 } catch (error) {
-                    historyStatus.textContent = error.message;
+                    alert(`PDF export failed: ${error.message}`);
+
+                } finally {
+                    if (downloadUrl) {
+                        URL.revokeObjectURL(downloadUrl);
+                    }
+
+                    pdfButton.disabled = false;
+                    pdfButton.textContent = "Export PDF";
                 }
             });
 
-            card.append(heading, details, date, viewButton, deleteButton);
+            // Delete Review
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.textContent = "Delete";
+
+            deleteButton.addEventListener("click", async () => {
+                if (!confirm("Delete this saved review?")) {
+                    return;
+                }
+
+                deleteButton.disabled = true;
+                deleteButton.textContent = "Deleting...";
+
+                try {
+                    await fetchJSON(
+                        `${API_BASE}/api/reviews/history/${encodeURIComponent(review.id)}`,
+                        { method: "DELETE" }
+                    );
+
+                    await loadReviewHistory();
+
+                } catch (error) {
+                    historyStatus.textContent = error.message;
+                    deleteButton.disabled = false;
+                    deleteButton.textContent = "Delete";
+                }
+            });
+
+            card.append(
+                heading,
+                details,
+                date,
+                viewButton,
+                pdfButton,
+                deleteButton
+            );
+
             historyRows.appendChild(card);
         });
 
     } catch (error) {
-        historyStatus.textContent = `Could not load review history: ${error.message}`;
+        historyStatus.textContent =
+            `Could not load review history: ${error.message}`;
     }
 }
 
+// ========================================
+// REVIEW HISTORY DETAILS
+// ========================================
+
 async function loadReviewDetails(reviewId) {
-    const historyDetail = document.getElementById("historyDetail");
-    const historyStatus = document.getElementById("historyStatus");
+    const historyDetail =
+        document.getElementById("historyDetail");
+
+    const historyStatus =
+        document.getElementById("historyStatus");
+
+    if (!historyDetail) {
+        console.error("Review detail container was not found.");
+        return;
+    }
 
     historyDetail.hidden = false;
     historyDetail.replaceChildren();
+
     historyDetail.textContent = "Loading review details...";
 
     try {
         const review = await fetchJSON(
-            `${API_BASE}/api/reviews/history/${reviewId}`
+            `${API_BASE}/api/reviews/history/${encodeURIComponent(reviewId)}`
         );
 
         historyDetail.replaceChildren();
@@ -1820,31 +2193,48 @@ async function loadReviewDetails(reviewId) {
 
         const score = document.createElement("p");
         score.textContent =
-            `Quality Score: ${review.quality_score}/100 (${review.score_label})`;
+            `Quality Score: ${review.quality_score}/100 (${review.score_label || "Review completed"})`;
 
         const summary = document.createElement("p");
-        summary.textContent = review.review_summary;
+        summary.textContent =
+            review.review_summary || "No review summary available.";
+
+        const findings = Array.isArray(review.findings)
+            ? review.findings
+            : [];
 
         const findingsHeading = document.createElement("h4");
         findingsHeading.textContent =
-            `Findings (${review.findings?.length || 0})`;
+            `Findings (${findings.length})`;
 
-        historyDetail.append(heading, score, summary, findingsHeading);
+        historyDetail.append(
+            heading,
+            score,
+            summary,
+            findingsHeading
+        );
 
-        if (!review.findings?.length) {
+        if (!findings.length) {
             const empty = document.createElement("p");
-            empty.textContent = "No issues or suggestions were found.";
+            empty.textContent =
+                "No issues or suggestions were found.";
+
             historyDetail.appendChild(empty);
+
         } else {
-            review.findings.forEach(finding => {
+            findings.forEach(finding => {
                 const item = document.createElement("div");
                 item.className = "finding-item";
 
                 const title = document.createElement("h4");
-                title.textContent = finding.title || finding.category || "Finding";
+                title.textContent =
+                    finding.title || finding.category || "Finding";
 
                 const description = document.createElement("p");
-                description.textContent = finding.description || "";
+                description.textContent =
+                    finding.description ||
+                    finding.explanation ||
+                    "";
 
                 const severity = document.createElement("p");
                 severity.textContent =
@@ -1860,10 +2250,30 @@ async function loadReviewDetails(reviewId) {
             block: "start"
         });
 
-        historyStatus.textContent = "Review details loaded.";
+        setText(historyStatus, "Review details loaded.");
 
     } catch (error) {
+        historyDetail.replaceChildren();
+
         historyDetail.textContent =
             `Could not load review details: ${error.message}`;
     }
+}
+
+// ========================================
+// INITIALIZATION
+// ========================================
+
+console.log("CodeRubric JavaScript loaded successfully.");
+
+if (!runCodeReviewBtn) {
+    console.error(
+        "Code review button missing. Check HTML id='runCodeReviewBtn'."
+    );
+}
+
+if (!button) {
+    console.error(
+        "Repository connection button missing. Check HTML id='analyzeBtn'."
+    );
 }

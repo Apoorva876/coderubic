@@ -12,7 +12,6 @@
     <title>CodeRubric | AI Code Intelligence</title>
 
     <link rel="stylesheet" href="style.css">
-
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
@@ -25,7 +24,6 @@
 
         <div class="sidebar-brand">
             <div class="brand-icon">C</div>
-
             <div class="brand-details">
                 <h2>CodeRubric</h2>
                 <span>AI Code Intelligence</span>
@@ -89,7 +87,6 @@
 
             <div class="sidebar-footer">
                 <div class="brand-icon small">C</div>
-
                 <div>
                     <strong>CodeRubric</strong>
                     <span>Developer Workspace</span>
@@ -255,7 +252,6 @@
                     <div class="analysis-options">
 
                         <button id="repositoryAnalysis" type="button">
-
                             <span class="analysis-icon">✧</span>
 
                             <span>
@@ -264,11 +260,9 @@
                             </span>
 
                             <span class="analysis-arrow">→</span>
-
                         </button>
 
                         <button id="pullRequestAnalysis" type="button">
-
                             <span class="analysis-icon">⑂</span>
 
                             <span>
@@ -277,7 +271,6 @@
                             </span>
 
                             <span class="analysis-arrow">→</span>
-
                         </button>
 
                     </div>
@@ -349,13 +342,11 @@
                     hidden>
 
                     <div class="section-heading">
-
                         <div>
                             <span class="section-eyebrow">AI CODE INSPECTION</span>
-                            <h2>Code Quality & Security Review</h2>
+                            <h2>Code Quality &amp; Security Review</h2>
                             <p>AI-powered inspection of actual repository source code.</p>
                         </div>
-
                     </div>
 
                     <div class="quality-action">
@@ -543,14 +534,12 @@
                     hidden>
 
                     <div class="section-heading">
-
                         <div>
                             <h2>AI Repository Analysis</h2>
                             <p>AI-generated insights based on inspected repository source files.</p>
                         </div>
 
                         <span class="ai-badge">✧ Powered by Gemini</span>
-
                     </div>
 
                     <p id="aiAnalysisStatus" aria-live="polite"></p>
@@ -560,10 +549,7 @@
 
                 </section>
 
-                <!-- ==========================================
-                     AI PULL REQUEST REVIEW DASHBOARD
-                =========================================== -->
-
+                <!-- AI PULL REQUEST REVIEW DASHBOARD -->
                 <section
                     id="prSection"
                     class="pr-dashboard"
@@ -589,6 +575,65 @@
                         </div>
 
                     </div>
+                    <!-- AUTOMATED PULL REQUEST DISCOVERY -->
+<div class="pr-discovery-card">
+
+    <div class="pr-card-title">
+        <div class="pr-icon">⑂</div>
+
+        <div>
+            <h3>Discover Repository Pull Requests</h3>
+            <p>Automatically fetch pull requests from your GitHub repository.</p>
+        </div>
+    </div>
+
+    <div class="pr-discovery-controls">
+
+        <div class="pr-field">
+            <label for="prDiscoveryRepoUrl">GitHub Repository URL</label>
+            <input
+                type="url"
+                id="prDiscoveryRepoUrl"
+                placeholder="https://github.com/owner/repository"
+            >
+        </div>
+
+        <button
+            type="button"
+            id="loadPullRequests"
+            class="pr-review-btn">
+            Load Pull Requests →
+        </button>
+
+    </div>
+
+    <div class="pr-filter-row">
+        <button type="button" class="pr-filter active" data-pr-state="open">
+            Open
+        </button>
+
+        <button type="button" class="pr-filter" data-pr-state="closed">
+            Closed
+        </button>
+
+        <button type="button" class="pr-filter" data-pr-state="all">
+            All
+        </button>
+
+        <span id="prDiscoveryCount">No pull requests loaded</span>
+    </div>
+
+    <p
+        id="prDiscoveryStatus"
+        class="pr-status"
+        aria-live="polite">
+        Enter a repository URL to discover its pull requests.
+    </p>
+
+    <div id="prDiscoveryList" class="pr-discovery-list"></div>
+
+</div>
+<!-- END AUTOMATED PULL REQUEST DISCOVERY -->
 
                     <!-- PR INPUT -->
                     <div class="pr-input-card">
@@ -664,7 +709,6 @@
                     <!-- REVIEW RESULTS -->
                     <div id="prResults" hidden>
 
-                        <!-- RESULT HEADER -->
                         <div class="pr-result-header">
 
                             <div>
@@ -781,7 +825,6 @@
                         <div class="pr-findings-card">
 
                             <div class="pr-findings-heading">
-
                                 <div>
                                     <span class="section-eyebrow">DETAILED INSPECTION</span>
                                     <h3>Review Findings</h3>
@@ -793,7 +836,6 @@
                                     id="prTotalFindings">
                                     0 findings
                                 </span>
-
                             </div>
 
                             <div id="prFindingsList">
@@ -811,25 +853,65 @@
                     </div>
 
                 </section>
+                <!-- END OF PULL REQUEST DASHBOARD -->
 
-                <section id="reviewHistorySection" class="review-history" hidden>
-                    <div class="section-heading">
+            </section>
+            <!-- END OF REPOSITORY PANEL -->
+
+            <!-- INDEPENDENT REVIEW HISTORY -->
+            <section
+                id="reviewHistorySection"
+                class="review-history"
+                hidden>
+
+                <div class="section-heading">
+
+                    <div>
                         <span class="section-eyebrow">PULL REQUESTS</span>
                         <h2>Review History</h2>
                         <p>Saved AI reviews from your pull requests.</p>
                     </div>
-                    <p id="historyStatus" aria-live="polite">Loading review history…</p>
-                    <div class="analytics-stats">
-                        <div class="analytics-card"><span>Total reviews</span><h3 id="historyTotal">0</h3></div>
-                        <div class="analytics-card"><span>Average score</span><h3 id="historyAverage">—</h3></div>
-                        <div class="analytics-card"><span>Critical issues</span><h3 id="historyCritical">0</h3></div>
-                        <div class="analytics-card"><span>Warnings</span><h3 id="historyWarnings">0</h3></div>
+
+                </div>
+
+                <p id="historyStatus" aria-live="polite">
+                    Loading review history…
+                </p>
+
+                <div class="analytics-stats">
+
+                    <div class="analytics-card">
+                        <span>Total reviews</span>
+                        <h3 id="historyTotal">0</h3>
                     </div>
-                    <div id="historyRows"></div>
-                    <article id="historyDetail" class="pr-findings-card" hidden></article>
-                </section>
+
+                    <div class="analytics-card">
+                        <span>Average score</span>
+                        <h3 id="historyAverage">—</h3>
+                    </div>
+
+                    <div class="analytics-card">
+                        <span>Critical issues</span>
+                        <h3 id="historyCritical">0</h3>
+                    </div>
+
+                    <div class="analytics-card">
+                        <span>Warnings</span>
+                        <h3 id="historyWarnings">0</h3>
+                    </div>
+
+                </div>
+
+                <div id="historyRows"></div>
+
+                <article
+                    id="historyDetail"
+                    class="pr-findings-card"
+                    hidden>
+                </article>
 
             </section>
+            <!-- END OF REVIEW HISTORY -->
 
         </main>
 

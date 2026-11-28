@@ -2,6 +2,22 @@ import base64
 import json
 import re
 import sqlite3
+from io import BytesIO
+from xml.sax.saxutils import escape
+
+from fastapi.responses import StreamingResponse
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Paragraph,
+    Spacer,
+    Table,
+    TableStyle,
+)
 from pathlib import Path
 from datetime import datetime, timezone
 from urllib.parse import quote, urlsplit
@@ -153,7 +169,197 @@ def delete_review_history(review_id: int):
 # ============================================================
 # GENERAL ENDPOINTS
 # ============================================================
+# ============================================================
+# PDF REVIEW REPORT EXPORT
+# ============================================================
 
+@app.get("/api/reviews/history/{review_id}/pdf")
+def export_review_pdf(review_id: int):
+    try:
+        with sqlite3.connect(REVIEW_DB) as db:
+            row = db.execute(
+                """SELECT id, repository, repository_url, pr_number,
+                quality_score, score_label, counts_json, review_summary,
+                files_reviewed, findings_json, reviewed_at, files_json
+                FROM reviews WHERE id=?""",
+                (review_id,)
+            ).fetchone()
+
+        if row is None:
+            raise HTTPException(status_code=404, detail="Review not found.")
+
+        review = review_record(row, True)
+
+        buffer = BytesIO()
+
+        document = SimpleDocTemplate(
+            buffer,
+            pagesize=A4,
+            rightMargin=18 * mm,
+            leftMargin=18 * mm,
+            topMargin=18 * mm,
+            bottomMargin=18 * mm,
+        )
+
+        styles = getSampleStyleSheet()
+
+        title_style = ParagraphStyle(
+            "ReportTitle",
+            parent=styles["Title"],
+            alignment=TA_CENTER,
+            textColor=colors.HexColor("#2563eb"),
+            spaceAfter=15,
+        )
+
+        heading_style = ParagraphStyle(
+            "SectionHeading",
+            parent=styles["Heading2"],
+            textColor=colors.HexColor("#1e40af"),
+            spaceBefore=12,
+            spaceAfter=7,
+        )
+
+        body_style = styles["BodyText"]
+
+        story = []
+
+        def safe_text(value):
+            return escape(str(value if value is not None else "—"))
+
+        # Report title
+        story.append(Paragraph("CodeRubric AI Code Review Report", title_style))
+        story.append(Spacer(1, 8))
+
+        # Repository information
+        story.append(Paragraph("Repository Information", heading_style))
+
+        repository_data = [
+            ["Repository", safe_text(review["repository"])],
+            ["Repository URL", safe_text(review["repository_url"])],
+            ["Pull Request", f'#{review["pr_number"]}'],
+            ["Review Date", safe_text(review["reviewed_at"])],
+            ["Files Reviewed", str(review["files_reviewed"])],
+        ]
+
+        repository_table = Table(
+            repository_data,
+            colWidths=[45 * mm, 125 * mm],
+        )
+
+        repository_table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#eaf0ff")),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.lightgrey),
+            ("PADDING", (0, 0), (-1, -1), 7),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ]))
+
+        story.append(repository_table)
+
+        # Quality score
+        story.append(Paragraph("AI Quality Score", heading_style))
+        story.append(Paragraph(
+            f'<font size="22" color="#2563eb"><b>{review["quality_score"]}/100</b></font>',
+            body_style,
+        ))
+        story.append(Paragraph(
+            f'Score Rating: {safe_text(review["score_label"])}',
+            body_style,
+        ))
+
+        # Issue counts
+        story.append(Paragraph("Review Findings Summary", heading_style))
+
+        counts = review.get("counts", {})
+
+        count_data = [
+            ["Critical", "Warnings", "Suggestions"],
+            [
+                str(counts.get("critical", 0)),
+                str(counts.get("warnings", 0)),
+                str(counts.get("suggestions", 0)),
+            ],
+        ]
+
+        count_table = Table(
+            count_data,
+            colWidths=[56 * mm, 56 * mm, 56 * mm],
+        )
+
+        count_table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eaf0ff")),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.lightgrey),
+            ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+            ("PADDING", (0, 0), (-1, -1), 8),
+        ]))
+
+        story.append(count_table)
+
+        # AI summary
+        story.append(Paragraph("AI Review Summary", heading_style))
+        story.append(Paragraph(
+            safe_text(review["review_summary"]).replace("\n", "<br/>"),
+            body_style,
+        ))
+
+        # Detailed findings
+        story.append(Paragraph("Detailed Findings", heading_style))
+
+        findings = review.get("findings", [])
+
+        if not findings:
+            story.append(Paragraph("No findings were reported.", body_style))
+        else:
+            for index, finding in enumerate(findings, start=1):
+                if isinstance(finding, dict):
+                    story.append(Paragraph(
+                        f'<b>{index}. {safe_text(finding.get("title", finding.get("type", "Finding")))}</b>',
+                        body_style,
+                    ))
+
+                    for key, value in finding.items():
+                        if isinstance(value, (dict, list)):
+                            value = json.dumps(value, ensure_ascii=False)
+
+                        if key not in ("title", "type"):
+                            story.append(Paragraph(
+                                f'<b>{safe_text(key.replace("_", " ").title())}:</b> {safe_text(value)}',
+                                body_style,
+                            ))
+                else:
+                    story.append(Paragraph(
+                        f'{index}. {safe_text(finding)}',
+                        body_style,
+                    ))
+
+                story.append(Spacer(1, 7))
+
+        story.append(Spacer(1, 15))
+        story.append(Paragraph(
+            "Generated by CodeRubric AI Code Review Platform",
+            styles["Italic"],
+        ))
+
+        document.build(story)
+
+        buffer.seek(0)
+
+        return StreamingResponse(
+            buffer,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition":
+                    f'attachment; filename="CodeRubric_PR_{review_id}_Review.pdf"'
+            },
+        )
+
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"PDF generation failed: {error}",
+        )
+    
 @app.get("/")
 def home():
     return {
@@ -1487,6 +1693,85 @@ If no issues are supported, return: {{"findings": []}}"""
         )
 
 
+# ============================================================
+# AUTOMATED PULL REQUEST DISCOVERY
+# ============================================================
+
+@app.get("/api/repository/pull-requests")
+async def list_repository_pull_requests(
+    url: str = Query(..., description="GitHub repository URL"),
+    state: str = Query("open", description="open, closed, or all"),
+):
+    """Fetch pull requests from an actual GitHub repository."""
+
+    owner, repo = validate_github_url(url)
+
+    state = state.lower().strip()
+
+    if state not in {"open", "closed", "all"}:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid state. Use open, closed, or all.",
+        )
+
+    api_url = (
+        f"https://api.github.com/repos/{owner}/{repo}/pulls"
+    )
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=30.0,
+            follow_redirects=True,
+        ) as client:
+
+            response = await client.get(
+                api_url,
+                params={
+                    "state": state,
+                    "per_page": 100,
+                    "sort": "created",
+                    "direction": "desc",
+                },
+                headers=GITHUB_HEADERS,
+            )
+
+        check_github_response(response, "pull requests")
+
+        pull_requests = response.json()
+
+        return {
+            "success": True,
+            "repository": f"{owner}/{repo}",
+            "state": state,
+            "total": len(pull_requests),
+            "pull_requests": [
+                {
+                    "number": pr["number"],
+                    "title": pr["title"],
+                    "author": (
+                        pr.get("user") or {}
+                    ).get("login", "Unknown"),
+                    "state": pr["state"],
+                    "created_at": pr["created_at"],
+                    "updated_at": pr["updated_at"],
+                    "html_url": pr["html_url"],
+                    "head_branch": pr["head"]["ref"],
+                    "base_branch": pr["base"]["ref"],
+                    "draft": pr.get("draft", False),
+                    "merged": pr.get("merged", False),
+                }
+                for pr in pull_requests
+            ],
+        }
+
+    except HTTPException:
+        raise
+
+    except httpx.RequestError:
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to connect to GitHub.",
+        )
 # ============================================================
 # GITHUB PULL REQUEST DETAILS
 # ============================================================

@@ -2220,4 +2220,267 @@ button:not(.nav-item):not(.sidebar-toggle):not(.tree-file) {
 
 }
 
-.history-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px;margin:10px 0;background:#172235;border:1px solid #334155;border-radius:12px;color:#dbeafe;flex-wrap:wrap}.history-row button{padding:9px 14px;border:1px solid #475569;border-radius:8px;background:#222f49;color:#e2e8f0;cursor:pointer}#historyDetail{margin-top:20px}#historyDetail p{color:#cbd5e1;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:650px){.history-row{align-items:flex-start;flex-direction:column}.history-row button{width:100%}}
+/* ========================================
+   REVIEW HISTORY DASHBOARD
+======================================== */
+
+.history-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px;
+    margin: 14px 0;
+
+    background: linear-gradient(135deg, #172235, #111c2e);
+    border: 1px solid #334155;
+    border-radius: 14px;
+
+    color: #dbeafe;
+    flex-wrap: wrap;
+
+    transition: border-color 0.25s ease,
+                transform 0.25s ease,
+                box-shadow 0.25s ease;
+}
+
+.history-row:hover {
+    border-color: #3b82f6;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+}
+
+/* Review History buttons */
+
+.history-row button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 115px;
+    padding: 10px 16px;
+
+    border: 1px solid transparent;
+    border-radius: 8px;
+
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition: all 0.2s ease;
+}
+
+/* View Details */
+
+.history-row button:nth-of-type(1) {
+    background: #2563eb;
+    border-color: #3b82f6;
+}
+
+.history-row button:nth-of-type(1):hover {
+    background: #1d4ed8;
+    transform: translateY(-2px);
+}
+
+/* Export PDF */
+
+.history-row button:nth-of-type(2) {
+    background: #15803d;
+    border-color: #22c55e;
+}
+
+.history-row button:nth-of-type(2):hover {
+    background: #166534;
+    transform: translateY(-2px);
+}
+
+/* Delete */
+
+.history-row button:nth-of-type(3) {
+    background: #991b1b;
+    border-color: #ef4444;
+}
+
+.history-row button:nth-of-type(3):hover {
+    background: #7f1d1d;
+    transform: translateY(-2px);
+}
+
+/* Disabled button */
+
+.history-row button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Review details */
+
+#historyDetail {
+    margin-top: 20px;
+}
+
+#historyDetail p {
+    color: #cbd5e1;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Responsive layout */
+
+@media (max-width: 650px) {
+    .history-row {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .history-row button {
+        width: 100%;
+    }
+}
+/* ========================================
+   AUTOMATED PULL REQUEST DISCOVERY
+======================================== */
+
+.pr-discovery-card {
+    margin-bottom: 25px;
+    padding: 25px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+}
+
+.pr-discovery-controls {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 15px;
+}
+
+.pr-discovery-controls .pr-field input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.pr-filter-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 25px;
+}
+
+.pr-filter {
+    padding: 9px 18px;
+    color: #cbd5e1;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.pr-filter.active {
+    color: white;
+    background: #4f46e5;
+    border-color: #6366f1;
+}
+
+#prDiscoveryCount {
+    margin-left: auto;
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.pr-discovery-list {
+    display: grid;
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.pr-discovery-item {
+    padding: 18px;
+    background: #111c30;
+    border: 1px solid #334155;
+    border-radius: 12px;
+}
+
+.pr-discovery-item-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.pr-discovery-item h4 {
+    margin: 0;
+    color: #f1f5f9;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.pr-state-badge {
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    text-transform: capitalize;
+    background: #334155;
+    color: #e2e8f0;
+    white-space: nowrap;
+}
+
+.pr-state-badge.open {
+    background: #14532d;
+    color: #bbf7d0;
+}
+
+.pr-state-badge.closed {
+    background: #7f1d1d;
+    color: #fecaca;
+}
+
+.pr-discovery-meta,
+.pr-discovery-date {
+    color: #94a3b8;
+    font-size: 12px;
+    margin: 10px 0;
+    overflow-wrap: anywhere;
+}
+
+.pr-discovery-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 15px;
+}
+
+.pr-discovery-actions a {
+    color: #a5b4fc;
+    font-size: 12px;
+    text-decoration: none;
+}
+
+.pr-discovery-actions a:hover {
+    text-decoration: underline;
+}
+
+.pr-discovery-actions .pr-review-btn {
+    margin: 0;
+}
+
+@media (max-width: 650px) {
+    .pr-discovery-controls {
+        grid-template-columns: 1fr;
+    }
+
+    .pr-discovery-controls button {
+        width: 100%;
+    }
+
+    .pr-discovery-item-heading {
+        flex-direction: column;
+    }
+}
