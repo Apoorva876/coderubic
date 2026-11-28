@@ -69,6 +69,19 @@
     <span class="nav-text">Commit History</span>
 </button>
 
+<button class="nav-item" data-page="branches" type="button">
+    <span class="nav-icon">⑂</span>
+    <span class="nav-text">Branches</span>
+</button>
+<button class="nav-item" data-page="contributors" type="button">
+    <span class="nav-icon">👥</span>
+    <span class="nav-text">Contributors</span>
+</button>
+
+<button class="nav-item" data-page="releases" type="button">
+    <span class="nav-icon">🚀</span>
+    <span class="nav-text">Releases</span>
+</button>
 
             <button class="nav-item" data-page="review-history" type="button">
                 <span class="nav-icon">◷</span>
@@ -898,11 +911,277 @@
     <div id="commitList" class="commit-list"></div>
 
 </section>
+
 <!-- END GITHUB COMMIT HISTORY EXPLORER -->
+
+
+<!-- ========================================
+     GITHUB BRANCH EXPLORER
+======================================== -->
+
+<section id="branchSection" class="branch-dashboard" hidden>
+
+    <div class="branch-heading">
+
+        <div class="branch-heading-icon">⑂</div>
+
+        <div>
+            <span class="branch-eyebrow">GITHUB REPOSITORY TOOLS</span>
+            <h2>Branch Explorer</h2>
+            <p>Explore branches, identify protected branches and inspect the latest commits.</p>
+        </div>
+
+    </div>
+
+    <!-- Repository Search -->
+
+    <div class="branch-search-card">
+
+        <div class="branch-field">
+
+            <label for="branchRepoUrl">
+                GitHub Repository URL
+            </label>
+
+            <input
+                type="url"
+                id="branchRepoUrl"
+                placeholder="https://github.com/owner/repository"
+            >
+
+        </div>
+
+        <button type="button" id="loadBranchesButton">
+            <span>⑂</span>
+            Load Branches →
+        </button>
+
+    </div>
+
+    <!-- Status -->
+
+    <p id="branchStatus" aria-live="polite">
+        Enter a GitHub repository URL to explore its branches.
+    </p>
+
+    <!-- Repository Summary -->
+
+    <div class="branch-summary">
+
+        <div class="branch-summary-info">
+            <span class="branch-summary-icon">⌘</span>
+
+            <div>
+                <small>SELECTED REPOSITORY</small>
+                <h3 id="branchRepositoryName">
+                    No repository selected
+                </h3>
+            </div>
+        </div>
+
+        <div class="branch-total-box">
+            <strong id="branchCount">0</strong>
+            <span>Total branches</span>
+        </div>
+
+    </div>
+
+    <!-- Branch List Heading -->
+
+    <div class="branch-list-heading">
+
+        <div>
+            <h3>Repository Branches</h3>
+            <p>Latest branch information from GitHub</p>
+        </div>
+
+        <span class="branch-live-label">
+            <span></span>
+            LIVE GITHUB DATA
+        </span>
+
+    </div>
+
+    <!-- Branch Cards -->
+
+    <div id="branchList" class="branch-list"></div>
+
+</section>
+
+<!-- END GITHUB BRANCH EXPLORER -->
+
+<!-- ========================================
+     GITHUB CONTRIBUTORS EXPLORER
+======================================== -->
+
+<section id="contributorsSection" class="contributors-dashboard" hidden>
+
+    <div class="contributors-heading">
+
+        <div class="contributors-heading-icon">👥</div>
+
+        <div>
+            <span class="contributors-eyebrow">GITHUB REPOSITORY TOOLS</span>
+            <h2>Contributors Explorer</h2>
+            <p>Discover the people who help build and improve a project.</p>
+        </div>
+
+    </div>
+
+    <!-- Repository Search -->
+
+    <div class="contributors-search-card">
+
+        <div class="contributors-field">
+
+            <label for="contributorsRepoUrl">
+                GitHub Repository URL
+            </label>
+
+            <input
+                type="url"
+                id="contributorsRepoUrl"
+                placeholder="https://github.com/owner/repository"
+            >
+
+        </div>
+
+        <button type="button" id="loadContributorsButton">
+            <span>👥</span>
+            Find Contributors →
+        </button>
+
+    </div>
+
+    <!-- Status -->
+
+    <p id="contributorsStatus" aria-live="polite">
+        Enter a GitHub repository URL to discover its contributors.
+    </p>
+
+    <!-- Summary -->
+
+    <div class="contributors-summary">
+
+        <div>
+            <small>SELECTED REPOSITORY</small>
+            <h3 id="contributorsRepositoryName">No repository selected</h3>
+        </div>
+
+        <div class="contributors-total-box">
+            <strong id="contributorsCount">0</strong>
+            <span>Contributors shown</span>
+        </div>
+
+    </div>
+
+    <!-- Contributor List -->
+
+    <div class="contributors-list-heading">
+        <div>
+            <h3>People Behind This Project</h3>
+            <p>See who has contributed code to this repository.</p>
+        </div>
+    </div>
+
+    <div id="contributorsList" class="contributors-list"></div>
+
+    <p class="contributors-note">
+        GitHub displays up to 100 contributors in this view.
+    </p>
+
+</section>
+
+<!-- END GITHUB CONTRIBUTORS EXPLORER -->
+
+<!-- ========================================
+     GITHUB RELEASES EXPLORER
+======================================== -->
+
+<section id="releasesSection" class="releases-dashboard" hidden>
+
+    <div class="releases-heading">
+
+        <div class="releases-heading-icon">🚀</div>
+
+        <div>
+            <span class="releases-eyebrow">GITHUB REPOSITORY TOOLS</span>
+            <h2>Releases Explorer</h2>
+            <p>Explore published versions, updates and downloadable files of a project.</p>
+        </div>
+
+    </div>
+
+    <!-- Repository Search -->
+
+    <div class="releases-search-card">
+
+        <div class="releases-field">
+
+            <label for="releasesRepoUrl">
+                GitHub Repository URL
+            </label>
+
+            <input
+                type="url"
+                id="releasesRepoUrl"
+                placeholder="https://github.com/owner/repository"
+            >
+
+        </div>
+
+        <button type="button" id="loadReleasesButton">
+            🚀 Find Releases →
+        </button>
+
+    </div>
+
+    <!-- Status -->
+
+    <p id="releasesStatus" aria-live="polite">
+        Enter a GitHub repository URL to explore its releases.
+    </p>
+
+    <!-- Summary -->
+
+    <div class="releases-summary">
+
+        <div>
+            <small>SELECTED REPOSITORY</small>
+            <h3 id="releasesRepositoryName">No repository selected</h3>
+        </div>
+
+        <div class="releases-total-box">
+            <strong id="releasesCount">0</strong>
+            <span>Releases found</span>
+        </div>
+
+    </div>
+
+    <!-- Release List -->
+
+    <div class="releases-list-heading">
+        <div>
+            <h3>Published Versions</h3>
+            <p>See what changed in each version of this project.</p>
+        </div>
+    </div>
+
+    <div id="releasesList" class="releases-list"></div>
+
+    <p class="releases-note">
+        Release information and download links are provided by GitHub.
+    </p>
+
+</section>
+
+<!-- END GITHUB RELEASES EXPLORER -->
+
 
 
             </section>
             <!-- END OF REPOSITORY PANEL -->
+
 
             <!-- INDEPENDENT REVIEW HISTORY -->
             <section

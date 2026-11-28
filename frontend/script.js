@@ -1477,13 +1477,644 @@ if (loadCommitsButton) {
     loadCommitsButton.addEventListener("click", loadRepositoryCommits);
 }
 
+
 // ========================================
 // END COMMIT HISTORY EXPLORER
+// ========================================
+
+
+// ========================================
+// GITHUB BRANCH EXPLORER
+// ========================================
+
+const branchRepoUrl =
+    document.getElementById("branchRepoUrl");
+
+const loadBranchesButton =
+    document.getElementById("loadBranchesButton");
+
+const branchStatus =
+    document.getElementById("branchStatus");
+
+const branchRepositoryName =
+    document.getElementById("branchRepositoryName");
+
+const branchCount =
+    document.getElementById("branchCount");
+
+const branchList =
+    document.getElementById("branchList");
+
+async function loadRepositoryBranches() {
+    const repositoryUrl = branchRepoUrl?.value.trim() || "";
+
+    if (!repositoryUrl) {
+        branchStatus.textContent =
+            "Please enter a GitHub repository URL.";
+
+        branchRepoUrl?.focus();
+        return;
+    }
+
+    if (!isValidGitHubRepositoryUrl(repositoryUrl)) {
+        branchStatus.textContent =
+            "Enter a valid GitHub repository URL.";
+
+        branchRepoUrl?.focus();
+        return;
+    }
+
+    loadBranchesButton.disabled = true;
+    loadBranchesButton.textContent = "Loading branches...";
+
+    branchList.replaceChildren();
+
+    branchStatus.textContent =
+        "Fetching project branches from GitHub...";
+
+    try {
+        const data = await fetchJSON(
+            `${API_BASE}/api/repository/branches?url=${encodeURIComponent(repositoryUrl)}`
+        );
+
+        branchRepositoryName.textContent = data.repository;
+        branchCount.textContent = data.total;
+
+        renderRepositoryBranches(data.branches || []);
+
+        branchStatus.textContent = data.total
+            ? `Successfully found ${data.total} branches.`
+            : "No branches were found.";
+
+    } catch (error) {
+        console.error("Branch Explorer error:", error);
+
+        branchStatus.textContent =
+            error.message || "Unable to load branches from GitHub.";
+
+        branchRepositoryName.textContent =
+            "Unable to load repository";
+
+        branchCount.textContent = "0";
+
+    } finally {
+        loadBranchesButton.disabled = false;
+        loadBranchesButton.textContent = "Load Branches →";
+    }
+}
+
+function renderRepositoryBranches(branches) {
+    branchList.replaceChildren();
+
+    if (!branches.length) {
+        const message = document.createElement("p");
+
+        message.textContent =
+            "This repository does not have any branches to display.";
+
+        branchList.appendChild(message);
+        return;
+    }
+
+    branches.forEach(branch => {
+        const card = document.createElement("article");
+        card.className = "branch-card";
+
+        const header = document.createElement("div");
+        header.className = "branch-card-header";
+
+        const name = document.createElement("h3");
+        name.className = "branch-name";
+        name.textContent = branch.name;
+
+        const badges = document.createElement("div");
+        badges.className = "branch-badges";
+
+        if (branch.is_default) {
+            const defaultBadge = document.createElement("span");
+
+            defaultBadge.className = "branch-badge default";
+            defaultBadge.textContent = "Main version";
+
+            badges.appendChild(defaultBadge);
+        }
+
+        if (branch.protected) {
+            const protectedBadge = document.createElement("span");
+
+            protectedBadge.className = "branch-badge protected";
+            protectedBadge.textContent = "Extra protection";
+
+            badges.appendChild(protectedBadge);
+        }
+
+        header.append(name, badges);
+
+        const description = document.createElement("p");
+        description.className = "branch-description";
+
+        if (branch.is_default) {
+            description.textContent =
+                "GitHub uses this as the project's main version.";
+        } else {
+            description.textContent =
+                "This is a separate version of the project.";
+        }
+
+        const protectionInfo = document.createElement("p");
+        protectionInfo.className = "branch-protection-info";
+
+        protectionInfo.textContent = branch.protected
+            ? "Extra rules help prevent accidental changes."
+            : "No extra branch protection is enabled.";
+
+        const commitInfo = document.createElement("p");
+        commitInfo.className = "branch-commit-info";
+
+        commitInfo.textContent =
+            `Latest code-change ID: ${branch.short_sha}`;
+
+        const actions = document.createElement("div");
+        actions.className = "branch-actions";
+
+        const viewLink = document.createElement("a");
+
+        viewLink.href = branch.html_url;
+        viewLink.target = "_blank";
+        viewLink.rel = "noopener noreferrer";
+        viewLink.className = "branch-view-link";
+        viewLink.textContent = "View project";
+
+        const commitsButton = document.createElement("button");
+
+        commitsButton.type = "button";
+        commitsButton.className = "branch-commits-button";
+        commitsButton.textContent = "See code changes";
+
+        commitsButton.addEventListener("click", () => {
+            commitRepoUrl.value = repositoryUrl;
+            commitBranch.value = branch.name;
+
+            const commitSection =
+                document.getElementById("commitSection");
+
+            if (commitSection) {
+                commitSection.hidden = false;
+
+                commitSection.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+            }
+
+            if (loadCommitsButton) {
+                loadCommitsButton.click();
+            }
+        });
+
+        actions.append(viewLink, commitsButton);
+
+        card.append(
+            header,
+            description,
+            protectionInfo,
+            commitInfo,
+            actions
+        );
+
+        branchList.appendChild(card);
+    });
+}
+
+if (loadBranchesButton) {
+    loadBranchesButton.addEventListener(
+        "click",
+        loadRepositoryBranches
+    );
+}
+
+// ========================================
+// END GITHUB BRANCH EXPLORER
+// ========================================
+
+
+// ========================================
+// GITHUB CONTRIBUTORS EXPLORER
+// ========================================
+
+const contributorsRepoUrl =
+    document.getElementById("contributorsRepoUrl");
+
+const loadContributorsButton =
+    document.getElementById("loadContributorsButton");
+
+const contributorsStatus =
+    document.getElementById("contributorsStatus");
+
+const contributorsRepositoryName =
+    document.getElementById("contributorsRepositoryName");
+
+const contributorsCount =
+    document.getElementById("contributorsCount");
+
+const contributorsList =
+    document.getElementById("contributorsList");
+
+
+async function loadRepositoryContributors() {
+    const repositoryUrl =
+        contributorsRepoUrl?.value.trim() || "";
+
+    if (!repositoryUrl) {
+        contributorsStatus.textContent =
+            "Please enter a GitHub repository URL.";
+
+        contributorsRepoUrl?.focus();
+        return;
+    }
+
+    if (!isValidGitHubRepositoryUrl(repositoryUrl)) {
+        contributorsStatus.textContent =
+            "Enter a valid GitHub repository URL.";
+
+        contributorsRepoUrl?.focus();
+        return;
+    }
+
+    loadContributorsButton.disabled = true;
+    loadContributorsButton.textContent = "Finding contributors...";
+
+    contributorsList.replaceChildren();
+
+    contributorsStatus.textContent =
+        "Finding the people who contributed to this project...";
+
+    try {
+        const data = await fetchJSON(
+            `${API_BASE}/api/repository/contributors?url=${encodeURIComponent(repositoryUrl)}`
+        );
+
+        contributorsRepositoryName.textContent =
+            data.repository;
+
+        contributorsCount.textContent =
+            data.total;
+
+        renderRepositoryContributors(
+            data.contributors || []
+        );
+
+        contributorsStatus.textContent = data.total
+            ? `Successfully found ${data.total} contributors.`
+            : "No contributors were found.";
+
+    } catch (error) {
+        console.error("Contributors Explorer error:", error);
+
+        contributorsStatus.textContent =
+            error.message ||
+            "Unable to load contributors from GitHub.";
+
+        contributorsRepositoryName.textContent =
+            "Unable to load repository";
+
+        contributorsCount.textContent = "0";
+
+    } finally {
+        loadContributorsButton.disabled = false;
+        loadContributorsButton.textContent =
+            "Find Contributors →";
+    }
+}
+
+
+function renderRepositoryContributors(contributors) {
+    contributorsList.replaceChildren();
+
+    if (!contributors.length) {
+        const message = document.createElement("p");
+
+        message.textContent =
+            "No contributors are available to display.";
+
+        contributorsList.appendChild(message);
+        return;
+    }
+
+    contributors.forEach((contributor, index) => {
+        const card = document.createElement("article");
+
+        card.className = "contributor-card";
+
+        const rank = document.createElement("span");
+
+        rank.className = "contributor-rank";
+        rank.textContent = `#${index + 1}`;
+
+        const avatar = document.createElement("img");
+
+        avatar.className = "contributor-avatar";
+        avatar.src = contributor.avatar_url;
+        avatar.alt = `${contributor.username}'s profile picture`;
+        avatar.loading = "lazy";
+
+        const information = document.createElement("div");
+
+        information.className = "contributor-information";
+
+        const username = document.createElement("h3");
+
+        username.textContent = contributor.username;
+
+        const contributionText = document.createElement("p");
+
+        contributionText.textContent =
+            `${Number(contributor.contributions).toLocaleString()} code contributions`;
+
+        const profileLink = document.createElement("a");
+
+        profileLink.href = contributor.profile_url;
+        profileLink.target = "_blank";
+        profileLink.rel = "noopener noreferrer";
+        profileLink.textContent = "View GitHub profile →";
+
+        information.append(
+            username,
+            contributionText,
+            profileLink
+        );
+
+        const contributionBadge =
+            document.createElement("span");
+
+        contributionBadge.className =
+            "contributor-count";
+
+        contributionBadge.textContent =
+            Number(contributor.contributions).toLocaleString();
+
+        card.append(
+            rank,
+            avatar,
+            information,
+            contributionBadge
+        );
+
+        contributorsList.appendChild(card);
+    });
+}
+
+
+if (loadContributorsButton) {
+    loadContributorsButton.addEventListener(
+        "click",
+        loadRepositoryContributors
+    );
+}
+
+// ========================================
+// END GITHUB CONTRIBUTORS EXPLORER
+// ========================================
+
+// ========================================
+// GITHUB RELEASES EXPLORER
+// ========================================
+
+const releasesRepoUrl =
+    document.getElementById("releasesRepoUrl");
+
+const loadReleasesButton =
+    document.getElementById("loadReleasesButton");
+
+const releasesStatus =
+    document.getElementById("releasesStatus");
+
+const releasesRepositoryName =
+    document.getElementById("releasesRepositoryName");
+
+const releasesCount =
+    document.getElementById("releasesCount");
+
+const releasesList =
+    document.getElementById("releasesList");
+
+
+async function loadRepositoryReleases() {
+    const repositoryUrl =
+        releasesRepoUrl?.value.trim() || "";
+
+    if (!repositoryUrl) {
+        releasesStatus.textContent =
+            "Please enter a GitHub repository URL.";
+
+        releasesRepoUrl?.focus();
+        return;
+    }
+
+    if (!isValidGitHubRepositoryUrl(repositoryUrl)) {
+        releasesStatus.textContent =
+            "Enter a valid GitHub repository URL.";
+
+        releasesRepoUrl?.focus();
+        return;
+    }
+
+    loadReleasesButton.disabled = true;
+    loadReleasesButton.textContent = "Finding releases...";
+
+    releasesList.replaceChildren();
+
+    releasesStatus.textContent =
+        "Loading published versions from GitHub...";
+
+    try {
+        const data = await fetchJSON(
+            `${API_BASE}/api/repository/releases?url=${encodeURIComponent(repositoryUrl)}`
+        );
+
+        releasesRepositoryName.textContent =
+            data.repository;
+
+        releasesCount.textContent =
+            data.total;
+
+        renderRepositoryReleases(
+            data.releases || []
+        );
+
+        releasesStatus.textContent = data.total
+            ? `Successfully found ${data.total} releases.`
+            : "No releases have been published for this repository.";
+
+    } catch (error) {
+        console.error("Releases Explorer error:", error);
+
+        releasesStatus.textContent =
+            error.message ||
+            "Unable to load releases from GitHub.";
+
+        releasesRepositoryName.textContent =
+            "Unable to load repository";
+
+        releasesCount.textContent = "0";
+
+    } finally {
+        loadReleasesButton.disabled = false;
+        loadReleasesButton.textContent =
+            "🚀 Find Releases →";
+    }
+}
+
+
+function renderRepositoryReleases(releases) {
+    releasesList.replaceChildren();
+
+    if (!releases.length) {
+        const message = document.createElement("p");
+
+        message.textContent =
+            "This repository does not have any published releases yet.";
+
+        releasesList.appendChild(message);
+        return;
+    }
+
+    releases.forEach((release, index) => {
+        const card = document.createElement("article");
+
+        card.className = "release-card";
+
+        const header = document.createElement("div");
+
+        header.className = "release-card-header";
+
+        const version = document.createElement("h3");
+
+        version.textContent =
+            release.name || release.tag_name;
+
+        const tag = document.createElement("span");
+
+        tag.className = "release-tag";
+        tag.textContent = release.tag_name;
+
+        header.append(version, tag);
+
+        const date = document.createElement("p");
+
+        date.className = "release-date";
+
+        if (release.published_at) {
+            const publishedDate =
+                new Date(release.published_at);
+
+            date.textContent =
+                `Published on ${publishedDate.toLocaleDateString()}`;
+        } else {
+            date.textContent = "Publication date unavailable";
+        }
+
+        const description = document.createElement("p");
+
+        description.className = "release-description";
+
+        description.textContent =
+            release.description.trim() ||
+            "No release notes were provided.";
+
+        const badges = document.createElement("div");
+
+        badges.className = "release-badges";
+
+        if (release.is_prerelease) {
+            const badge = document.createElement("span");
+            badge.textContent = "Pre-release";
+            badge.className = "release-status-badge";
+            badges.appendChild(badge);
+        }
+
+        if (release.is_draft) {
+            const badge = document.createElement("span");
+            badge.textContent = "Draft";
+            badge.className = "release-status-badge";
+            badges.appendChild(badge);
+        }
+
+        const actions = document.createElement("div");
+
+        actions.className = "release-actions";
+
+        const releaseLink = document.createElement("a");
+
+        releaseLink.href = release.html_url;
+        releaseLink.target = "_blank";
+        releaseLink.rel = "noopener noreferrer";
+        releaseLink.textContent = "View release →";
+
+        actions.appendChild(releaseLink);
+
+        if (release.assets && release.assets.length) {
+            const assetsHeading = document.createElement("h4");
+
+            assetsHeading.textContent =
+                "Downloadable files";
+
+            const assetsList = document.createElement("ul");
+
+            assetsList.className = "release-assets";
+
+            release.assets.forEach(asset => {
+                const item = document.createElement("li");
+
+                const assetLink = document.createElement("a");
+
+                assetLink.href = asset.download_url;
+                assetLink.target = "_blank";
+                assetLink.rel = "noopener noreferrer";
+                assetLink.textContent =
+                    `${asset.name} (${Number(asset.download_count).toLocaleString()} downloads)`;
+
+                item.appendChild(assetLink);
+                assetsList.appendChild(item);
+            });
+
+            actions.append(assetsHeading, assetsList);
+        }
+
+        const releaseNumber = document.createElement("span");
+
+        releaseNumber.className = "release-number";
+        releaseNumber.textContent = `Release #${index + 1}`;
+
+        card.append(
+            releaseNumber,
+            header,
+            date,
+            badges,
+            description,
+            actions
+        );
+
+        releasesList.appendChild(card);
+    });
+}
+
+
+if (loadReleasesButton) {
+    loadReleasesButton.addEventListener(
+        "click",
+        loadRepositoryReleases
+    );
+}
+
+// ========================================
+// END GITHUB RELEASES EXPLORER
 // ========================================
 
 // ========================================
 // PULL REQUEST REVIEW DASHBOARD
 // ========================================
+
 
 const pullRequestButton =
     document.getElementById("pullRequestAnalysis");
@@ -1960,7 +2591,10 @@ const navigationTargets = {
     "ai-review": "#qualitySection",
     "pull-requests": "#prSection",
     "review-history": "#reviewHistorySection",
-    "commits": "#commitSection"
+    "commits": "#commitSection",
+    "branches": "#branchSection",
+    "contributors": "#contributorsSection",
+"releases": "#releasesSection"
 };
 
 // Sidebar toggle
@@ -2034,9 +2668,70 @@ document.querySelectorAll(".sidebar-nav .nav-item").forEach(item => {
                 appShell.classList.remove("mobile-sidebar-open");
             }
 
-            return;
+
+                        return;
         }
 
+        // Branch Explorer
+        if (page === "branches") {
+            const branchSection =
+                document.getElementById("branchSection");
+
+            if (branchSection) {
+                branchSection.hidden = false;
+
+                branchSection.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+            }
+
+            if (appShell && window.innerWidth <= 768) {
+                appShell.classList.remove("mobile-sidebar-open");
+            }
+
+            return;
+        }
+                 // Contributors Explorer
+        if (page === "contributors") {
+            const contributorsSection =
+                document.getElementById("contributorsSection");
+
+            if (contributorsSection) {
+                contributorsSection.hidden = false;
+
+                contributorsSection.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+            }
+
+            if (appShell && window.innerWidth <= 768) {
+                appShell.classList.remove("mobile-sidebar-open");
+            }
+
+            return;
+        }
+                // Releases Explorer
+        if (page === "releases") {
+            const releasesSection =
+                document.getElementById("releasesSection");
+
+            if (releasesSection) {
+                releasesSection.hidden = false;
+
+                releasesSection.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+            }
+
+            if (appShell && window.innerWidth <= 768) {
+                appShell.classList.remove("mobile-sidebar-open");
+            }
+
+            return;
+        }
         const targetSelector = navigationTargets[page];
 
         if (!targetSelector) {

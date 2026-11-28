@@ -1847,6 +1847,355 @@ async def get_repository_commits(
             detail="Unable to connect to GitHub."
         )
 
+    
+# ============================================================
+# GITHUB BRANCH EXPLORER
+# ============================================================
+
+@app.get("/api/repository/branches")
+async def get_repository_branches(
+    url: str = Query(
+        ...,
+        description="GitHub repository URL"
+    ),
+):
+    """Fetch branches and default branch from a public GitHub repository."""
+
+    owner, repo = validate_github_url(url)
+
+    repository_api = (
+        f"https://api.github.com/repos/{owner}/{repo}"
+    )
+
+    branches_api = (
+        f"https://api.github.com/repos/{owner}/{repo}/branches"
+    )
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=30.0,
+            follow_redirects=True
+        ) as client:
+
+            repository_response = await client.get(
+                repository_api,
+                headers=GITHUB_HEADERS,
+            )
+
+            check_github_response(
+                repository_response,
+                "repository details"
+            )
+
+            repository_data = repository_response.json()
+            default_branch = repository_data.get(
+                "default_branch",
+                ""
+            )
+
+            branches_response = await client.get(
+                branches_api,
+                params={"per_page": 100},
+                headers=GITHUB_HEADERS,
+            )
+
+            check_github_response(
+                branches_response,
+                "branch list"
+            )
+
+            branches = branches_response.json()
+
+        return {
+            "success": True,
+            "repository": f"{owner}/{repo}",
+            "default_branch": default_branch,
+            "total": len(branches),
+            "branches": [
+                {
+                    "name": branch["name"],
+                    "protected": branch.get(
+                        "protected",
+                        False
+                    ),
+                    "sha": branch["commit"]["sha"],
+                    "short_sha": branch["commit"]["sha"][:7],
+                    "commit_url": branch["commit"]["url"],
+                    "html_url": (
+                        f"https://github.com/{owner}/{repo}"
+                        f"/tree/{branch['name']}"
+                    ),
+                    "is_default": (
+                        branch["name"] == default_branch
+                    ),
+                }
+                for branch in branches
+            ],
+        }
+
+    except HTTPException:
+        raise
+
+    except httpx.RequestError:
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to connect to GitHub."
+        )
+
+# ============================================================
+# END GITHUB BRANCH EXPLORER
+# ============================================================
+
+
+# ============================================================
+# GITHUB CONTRIBUTORS EXPLORER
+# ============================================================
+
+@app.get("/api/repository/contributors")
+async def get_repository_contributors(
+    url: str = Query(
+        ...,
+        description="GitHub repository URL"
+    ),
+):
+    """Fetch contributors and their contribution counts."""
+
+    owner, repo = validate_github_url(url)
+
+    contributors_api = (
+        f"https://api.github.com/repos/{owner}/{repo}/contributors"
+    )
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=30.0,
+            follow_redirects=True
+        ) as client:
+
+            response = await client.get(
+                contributors_api,
+                params={"per_page": 100},
+                headers=GITHUB_HEADERS,
+            )
+
+            check_github_response(
+                response,
+                "repository contributors"
+            )
+
+            contributors = response.json()
+
+        return {
+            "success": True,
+            "repository": f"{owner}/{repo}",
+            "total": len(contributors),
+            "contributors": [
+                {
+                    "username": contributor["login"],
+                    "avatar_url": contributor["avatar_url"],
+                    "profile_url": contributor["html_url"],
+                    "contributions": contributor["contributions"],
+                }
+                for contributor in contributors
+            ],
+        }
+
+    except HTTPException:
+        raise
+
+    except httpx.RequestError:
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to connect to GitHub."
+        )
+
+# ============================================================
+# END GITHUB CONTRIBUTORS EXPLORER
+# ============================================================
+
+# ============================================================
+# GITHUB RELEASES EXPLORER
+# ============================================================
+
+@app.get("/api/repository/releases")
+async def get_repository_releases(
+    url: str = Query(
+        ...,
+        description="GitHub repository URL"
+    ),
+):
+    """Fetch published releases from a GitHub repository."""
+
+    owner, repo = validate_github_url(url)
+
+    releases_api = (
+        f"https://api.github.com/repos/{owner}/{repo}/releases"
+    )
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=30.0,
+            follow_redirects=True
+        ) as client:
+
+            response = await client.get(
+                releases_api,
+                params={"per_page": 100},
+                headers=GITHUB_HEADERS,
+            )
+
+            check_github_response(
+                response,
+                "repository releases"
+            )
+
+            releases = response.json()
+
+        return {
+            "success": True,
+            "repository": f"{owner}/{repo}",
+            "total": len(releases),
+            "releases": [
+                {
+                    "id": release["id"],
+                    "name": release["name"] or release["tag_name"],
+                    "tag_name": release["tag_name"],
+                    "description": release["body"] or "",
+                    "published_at": release["published_at"],
+                    "html_url": release["html_url"],
+                    "is_draft": release["draft"],
+                    "is_prerelease": release["prerelease"],
+                    "assets": [
+                        {
+                            "name": asset["name"],
+                            "download_url": asset["browser_download_url"],
+                            "download_count": asset["download_count"],
+                        }
+                        for asset in release.get("assets", [])
+                    ],
+                }
+                for release in releases
+            ],
+        }
+
+    except HTTPException:
+        raise
+
+    except httpx.RequestError:
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to connect to GitHub."
+        )
+
+# ============================================================
+# END GITHUB RELEASES EXPLORER
+# ============================================================
+
+
+# ============================================================
+# GITHUB ISSUES EXPLORER
+# ============================================================
+
+@app.get("/api/repository/issues")
+async def get_repository_issues(
+    url: str = Query(
+        ...,
+        description="GitHub repository URL"
+    ),
+    state: str = Query(
+        "all",
+        description="Issue state: open, closed or all"
+    ),
+):
+    """Fetch issues from a GitHub repository."""
+
+    owner, repo = validate_github_url(url)
+
+    if state not in {"open", "closed", "all"}:
+        raise HTTPException(
+            status_code=400,
+            detail="State must be open, closed or all."
+        )
+
+    issues_api = (
+        f"https://api.github.com/repos/{owner}/{repo}/issues"
+    )
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=30.0,
+            follow_redirects=True
+        ) as client:
+
+            response = await client.get(
+                issues_api,
+                params={
+                    "state": state,
+                    "per_page": 100,
+                    "sort": "created",
+                    "direction": "desc",
+                },
+                headers=GITHUB_HEADERS,
+            )
+
+            check_github_response(
+                response,
+                "repository issues"
+            )
+
+            issues = response.json()
+
+        # GitHub's issues API also returns pull requests.
+        # Exclude them so this endpoint shows only issues.
+        issues = [
+            issue for issue in issues
+            if "pull_request" not in issue
+        ]
+
+        return {
+            "success": True,
+            "repository": f"{owner}/{repo}",
+            "state": state,
+            "total": len(issues),
+            "issues": [
+                {
+                    "id": issue["id"],
+                    "number": issue["number"],
+                    "title": issue["title"],
+                    "description": issue["body"] or "",
+                    "state": issue["state"],
+                    "html_url": issue["html_url"],
+                    "created_at": issue["created_at"],
+                    "updated_at": issue["updated_at"],
+                    "comments": issue["comments"],
+                    "labels": [
+                        label["name"]
+                        for label in issue.get("labels", [])
+                    ],
+                    "assignees": [
+                        assignee["login"]
+                        for assignee in issue.get("assignees", [])
+                    ],
+                    "author": issue["user"]["login"]
+                    if issue.get("user") else "Unknown",
+                }
+                for issue in issues
+            ],
+        }
+
+    except HTTPException:
+        raise
+
+    except httpx.RequestError:
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to connect to GitHub."
+        )
+
+# ============================================================
+# END GITHUB ISSUES EXPLORER
+# ============================================================
+
 @app.get("/api/repository/pull-request")
 async def get_pull_request_details(
     url: str = Query(
