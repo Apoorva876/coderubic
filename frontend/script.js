@@ -1,63 +1,149 @@
 
+"use strict";
+
+// ========================================
+// CODERUBRIC - MAIN JAVASCRIPT
+// ========================================
+
+const API_BASE = "http://127.0.0.1:8000";
+
+// Repository elements
 const button = document.getElementById("analyzeBtn");
 const input = document.getElementById("repoUrl");
 const status = document.getElementById("status");
-
 const panel = document.getElementById("repositoryPanel");
 
 let currentRepository = null;
 
-// Repository Explorer elements
+// Repository Explorer
 const repositoryButton = document.getElementById("repositoryAnalysis");
 const treeExplorer = document.getElementById("treeExplorer");
 const treeContainer = document.getElementById("treeContainer");
 const treeStatus = document.getElementById("treeStatus");
 
-// File Viewer elements
+// File Viewer
 const fileViewer = document.getElementById("fileViewer");
 const selectedFileName = document.getElementById("selectedFileName");
 const selectedFilePath = document.getElementById("selectedFilePath");
 const fileSize = document.getElementById("fileSize");
 const fileContent = document.getElementById("fileContent");
-// Architecture Analysis elements
+
+// Architecture
 const architectureResults = document.getElementById("architectureResults");
 const architectureStatus = document.getElementById("architectureStatus");
-// Gemini AI Analysis elements
+
+// Gemini AI Analysis
 const aiAnalysisResults = document.getElementById("aiAnalysisResults");
 const aiAnalysisStatus = document.getElementById("aiAnalysisStatus");
 const aiAnalysisContent = document.getElementById("aiAnalysisContent");
 const aiAnalysisFiles = document.getElementById("aiAnalysisFiles");
-// Render technology lists safely
-function renderArchitectureList(elementId, items) {
-    const container = document.getElementById(elementId);
+
+// Quality Review
+const qualitySection = document.getElementById("qualitySection");
+const runCodeReviewBtn = document.getElementById("runCodeReviewBtn");
+const qualityReviewStatus = document.getElementById("qualityReviewStatus");
+const qualityScore = document.getElementById("qualityScore");
+const qualityScoreLabel = document.getElementById("qualityScoreLabel");
+const criticalIssues = document.getElementById("criticalIssues");
+const warningIssues = document.getElementById("warningIssues");
+const suggestionIssues = document.getElementById("suggestionIssues");
+const qualityFindings = document.getElementById("qualityFindings");
+
+// ========================================
+// COMMON HELPERS
+// ========================================
+
+async function fetchJSON(url) {
+    const response = await fetch(url);
+
+    let data;
+
+    try {
+        data = await response.json();
+    } catch {
+        throw new Error("The server returned an invalid response.");
+    }
+
+    if (!response.ok) {
+        throw new Error(
+            data.detail || data.message || `Request failed (${response.status}).`
+        );
+    }
+
+    return data;
+}
+
+function setText(element, value) {
+    if (element) {
+        element.textContent = value ?? "";
+    }
+}
+
+function showMessage(container, message) {
+    if (!container) return;
+
     container.replaceChildren();
 
-    if (!items || items.length === 0) {
-        const empty = document.createElement("p");
-        empty.className = "architecture-empty";
-        empty.textContent = "Not detected";
-        container.appendChild(empty);
+    const paragraph = document.createElement("p");
+    paragraph.textContent = message;
+
+    container.appendChild(paragraph);
+}
+
+function resetQualityReview() {
+    setText(qualityScore, "--");
+    setText(qualityScoreLabel, "Awaiting analysis");
+    setText(criticalIssues, "0");
+    setText(warningIssues, "0");
+    setText(suggestionIssues, "0");
+
+    setText(qualityReviewStatus, "Ready to analyze your repository.");
+
+    showMessage(
+        qualityFindings,
+        "Run an AI review to see findings."
+    );
+
+    if (runCodeReviewBtn) {
+        runCodeReviewBtn.disabled = false;
+        runCodeReviewBtn.textContent = "✦ Run AI Code Review";
+    }
+}
+
+// ========================================
+// ARCHITECTURE LISTS
+// ========================================
+
+function renderArchitectureList(elementId, items) {
+    const container = document.getElementById(elementId);
+
+    if (!container) return;
+
+    container.replaceChildren();
+
+    if (!Array.isArray(items) || items.length === 0) {
+        showMessage(container, "Not detected");
         return;
     }
 
     items.forEach(item => {
         const tag = document.createElement("span");
         tag.className = "architecture-item";
-        tag.textContent = item;
+        tag.textContent = String(item);
+
         container.appendChild(tag);
     });
 }
 
-// Render detected API routes
 function renderApiRoutes(routes) {
     const container = document.getElementById("apiRoutes");
+
+    if (!container) return;
+
     container.replaceChildren();
 
-    if (!routes || routes.length === 0) {
-        const empty = document.createElement("p");
-        empty.className = "architecture-empty";
-        empty.textContent = "No API routes detected";
-        container.appendChild(empty);
+    if (!Array.isArray(routes) || routes.length === 0) {
+        showMessage(container, "No API routes detected.");
         return;
     }
 
@@ -80,10 +166,13 @@ function renderApiRoutes(routes) {
 
 function renderBackendComponents(components) {
     const container = document.getElementById("backendComponents");
+
+    if (!container) return;
+
     container.replaceChildren();
 
-    if (!components || components.length === 0) {
-        container.textContent = "No backend components detected.";
+    if (!Array.isArray(components) || components.length === 0) {
+        showMessage(container, "No backend components detected.");
         return;
     }
 
@@ -109,10 +198,13 @@ function renderBackendComponents(components) {
 
 function renderDatabaseFiles(files) {
     const container = document.getElementById("databaseFiles");
+
+    if (!container) return;
+
     container.replaceChildren();
 
-    if (!files || files.length === 0) {
-        container.textContent = "No database connection files detected.";
+    if (!Array.isArray(files) || files.length === 0) {
+        showMessage(container, "No database connection files detected.");
         return;
     }
 
@@ -133,10 +225,13 @@ function renderDatabaseFiles(files) {
 
 function renderComponentRelationships(relationships) {
     const container = document.getElementById("componentRelationships");
+
+    if (!container) return;
+
     container.replaceChildren();
 
-    if (!relationships || relationships.length === 0) {
-        container.textContent = "No component relationships detected.";
+    if (!Array.isArray(relationships) || relationships.length === 0) {
+        showMessage(container, "No component relationships detected.");
         return;
     }
 
@@ -157,53 +252,56 @@ function renderComponentRelationships(relationships) {
     });
 }
 
-// Generate repository architecture diagram
+// ========================================
+// ARCHITECTURE DIAGRAM
+// ========================================
+
 function renderArchitectureDiagram(architecture) {
     const container = document.getElementById("architectureDiagram");
-    container.replaceChildren();
 
-    const frontend = architecture.frontend || [];
-    const backend = architecture.backend || [];
-    const databases = architecture.databases || [];
+    if (!container) return;
+
+    container.replaceChildren();
 
     const layers = [
         {
             title: "Frontend Layer",
-            items: frontend.length ? frontend : ["Not detected"],
+            items: architecture.frontend || [],
             color: "#2563eb"
         },
         {
             title: "Backend Layer",
-            items: backend.length ? backend : ["Not detected"],
+            items: architecture.backend || [],
             color: "#7c3aed"
         },
         {
             title: "Database Layer",
-            items: databases.length ? databases : ["Not detected"],
+            items: architecture.databases || [],
             color: "#059669"
         }
     ];
 
     const svgNS = "http://www.w3.org/2000/svg";
-
     const svg = document.createElementNS(svgNS, "svg");
+
     svg.setAttribute("viewBox", "0 0 700 460");
     svg.setAttribute("role", "img");
     svg.setAttribute(
         "aria-label",
-        "Repository architecture showing frontend, backend and database layers"
+        "Repository architecture diagram"
     );
 
     const positions = [20, 170, 320];
 
-    // Draw connections first so they appear behind the nodes
     for (let i = 0; i < 2; i++) {
         const line = document.createElementNS(svgNS, "line");
+
         line.setAttribute("x1", "350");
         line.setAttribute("y1", String(positions[i] + 105));
         line.setAttribute("x2", "350");
         line.setAttribute("y2", String(positions[i + 1]));
         line.setAttribute("class", "architecture-connection");
+
         svg.appendChild(line);
     }
 
@@ -219,6 +317,7 @@ function renderArchitectureDiagram(architecture) {
         rect.setAttribute("fill", "#1e293b");
         rect.setAttribute("stroke", layer.color);
         rect.setAttribute("stroke-width", "2");
+
         svg.appendChild(rect);
 
         const heading = document.createElementNS(svgNS, "text");
@@ -226,22 +325,29 @@ function renderArchitectureDiagram(architecture) {
         heading.setAttribute("y", String(y + 25));
         heading.setAttribute("class", "architecture-node-text");
         heading.setAttribute("font-weight", "bold");
+        heading.setAttribute("text-anchor", "middle");
         heading.textContent = layer.title;
+
         svg.appendChild(heading);
 
-        const items = layer.items.slice(0, 3);
         const itemText = document.createElementNS(svgNS, "text");
-
         itemText.setAttribute("x", "350");
         itemText.setAttribute("y", String(y + 55));
         itemText.setAttribute("class", "architecture-node-text");
         itemText.setAttribute("font-size", "12");
+        itemText.setAttribute("text-anchor", "middle");
+
+        const items = layer.items.length
+            ? layer.items.slice(0, 3)
+            : ["Not detected"];
 
         items.forEach((item, itemIndex) => {
             const tspan = document.createElementNS(svgNS, "tspan");
+
             tspan.setAttribute("x", "350");
             tspan.setAttribute("dy", itemIndex === 0 ? "0" : "20");
-            tspan.textContent = item;
+            tspan.textContent = String(item);
+
             itemText.appendChild(tspan);
         });
 
@@ -251,23 +357,142 @@ function renderArchitectureDiagram(architecture) {
     container.appendChild(svg);
 }
 
-// Load architecture analysis from backend
-async function loadArchitecture() {
-    architectureResults.hidden = false;
-    architectureStatus.textContent = "Analyzing repository architecture...";
+// ========================================
+// ANALYTICS DASHBOARD
+// ========================================
 
-    try {
-        const response = await fetch(
-            `http://127.0.0.1:8000/api/repository/architecture?url=${encodeURIComponent(currentRepository.url)}`
-        );
+let languageDistributionChart = null;
 
-        const data = await response.json();
+function renderAnalytics(data) {
+    const section = document.getElementById("analyticsSection");
 
-        if (!response.ok) {
-            throw new Error(data.detail || "Architecture analysis failed.");
+    if (!section) return;
+
+    section.hidden = false;
+
+    const summary = data.summary || {};
+    const architecture = data.architecture || {};
+    const distribution = architecture.language_distribution || [];
+
+    setText(
+        document.getElementById("analyticsTotalFiles"),
+        summary.total_files ?? 0
+    );
+
+    setText(
+        document.getElementById("analyticsInspectedFiles"),
+        summary.files_inspected ?? 0
+    );
+
+    setText(
+        document.getElementById("analyticsLanguages"),
+        summary.total_languages_detected ?? 0
+    );
+
+    setText(
+        document.getElementById("analyticsApiRoutes"),
+        summary.total_api_routes_detected ?? 0
+    );
+
+    const canvas = document.getElementById("languageChart");
+
+    if (canvas && typeof Chart !== "undefined") {
+        if (languageDistributionChart) {
+            languageDistributionChart.destroy();
         }
 
-        const architecture = data.architecture;
+        const labels = distribution.map(item => "." + item.extension);
+        const counts = distribution.map(item => item.count);
+
+        languageDistributionChart = new Chart(canvas, {
+            type: "doughnut",
+            data: {
+                labels: labels.length
+                    ? labels
+                    : ["No languages detected"],
+
+                datasets: [{
+                    data: counts.length ? counts : [1],
+                    backgroundColor: [
+                        "#818cf8",
+                        "#38bdf8",
+                        "#34d399",
+                        "#fbbf24",
+                        "#f472b6",
+                        "#a78bfa",
+                        "#fb923c",
+                        "#2dd4bf",
+                        "#60a5fa",
+                        "#e879f9"
+                    ],
+                    borderWidth: 0,
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: {
+                            color: "#cbd5e1",
+                            padding: 16
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    const technologyContainer =
+        document.getElementById("technologyOverview");
+
+    if (technologyContainer) {
+        technologyContainer.replaceChildren();
+
+        const technologies = [
+            { label: "Frontend", values: architecture.frontend },
+            { label: "Backend", values: architecture.backend },
+            { label: "Frameworks", values: architecture.frameworks },
+            { label: "Databases", values: architecture.databases }
+        ];
+
+        technologies.forEach(item => {
+            const row = document.createElement("div");
+            row.className = "technology-item";
+
+            const label = document.createElement("span");
+            label.textContent = item.label;
+
+            const value = document.createElement("strong");
+            value.textContent = item.values?.length
+                ? item.values.join(", ")
+                : "Not detected";
+
+            row.append(label, value);
+            technologyContainer.appendChild(row);
+        });
+    }
+}
+
+// ========================================
+// LOAD REPOSITORY ARCHITECTURE
+// ========================================
+
+async function loadArchitecture() {
+    if (!currentRepository) return;
+
+    architectureResults.hidden = false;
+    architectureStatus.textContent =
+        "Analyzing repository architecture...";
+
+    try {
+        const data = await fetchJSON(
+            `${API_BASE}/api/repository/architecture?url=${encodeURIComponent(currentRepository.url)}`
+        );
+
+        const architecture = data.architecture || {};
 
         renderArchitectureList("frontendTech", architecture.frontend);
         renderArchitectureList("backendTech", architecture.backend);
@@ -275,29 +500,36 @@ async function loadArchitecture() {
         renderArchitectureList("frameworkTech", architecture.frameworks);
         renderArchitectureList("languageTech", architecture.languages);
         renderArchitectureList("entryPoints", architecture.entry_points);
+
         renderApiRoutes(architecture.api_routes);
+        renderBackendComponents(architecture.backend_components);
+        renderDatabaseFiles(architecture.database_files);
+        renderComponentRelationships(architecture.component_relationships);
         renderArchitectureDiagram(architecture);
+        renderAnalytics(data);
 
         architectureStatus.textContent =
-            data.summary || "Architecture analysis completed successfully.";
+            `Architecture analysis completed. ${data.summary?.total_files ?? 0} files found and ${data.summary?.files_inspected ?? 0} files inspected.`;
 
     } catch (error) {
         architectureStatus.textContent =
             "Architecture analysis failed: " + error.message;
     }
 }
-// Load Gemini AI repository analysis
-// Organize Gemini's Markdown report into readable sections
+
+// ========================================
+// GEMINI AI REPOSITORY ANALYSIS
+// ========================================
+
 function renderAIAnalysis(report) {
+    if (!aiAnalysisContent) return;
 
     aiAnalysisContent.replaceChildren();
 
-    const lines = report.split("\n");
-
+    const lines = String(report).split("\n");
     let currentList = null;
 
     lines.forEach(line => {
-
         const trimmed = line.trim();
 
         if (!trimmed) {
@@ -305,13 +537,11 @@ function renderAIAnalysis(report) {
             return;
         }
 
-        // Detect section headings
         const headingMatch = trimmed.match(
             /^(?:#{1,6}\s+|\d+\.\s+)(.+)$/
         );
 
         if (headingMatch) {
-
             currentList = null;
 
             const heading = document.createElement("h3");
@@ -322,10 +552,8 @@ function renderAIAnalysis(report) {
             return;
         }
 
-        // Detect bullet points
         if (/^[-*•]\s+/.test(trimmed)) {
-
-            if (!currentList || currentList.tagName !== "UL") {
+            if (!currentList) {
                 currentList = document.createElement("ul");
                 currentList.className = "ai-report-list";
                 aiAnalysisContent.appendChild(currentList);
@@ -338,7 +566,6 @@ function renderAIAnalysis(report) {
             return;
         }
 
-        // Normal paragraph
         currentList = null;
 
         const paragraph = document.createElement("p");
@@ -346,38 +573,29 @@ function renderAIAnalysis(report) {
         paragraph.textContent = trimmed;
 
         aiAnalysisContent.appendChild(paragraph);
-
     });
 }
+
 async function loadAIAnalysis() {
+    if (!currentRepository) return;
 
     aiAnalysisResults.hidden = false;
 
     aiAnalysisStatus.textContent =
-        "Gemini is analyzing the actual repository source code. Please wait...";
+        "Gemini is analyzing actual repository source code. Please wait...";
 
-    aiAnalysisContent.textContent = "";
-    aiAnalysisFiles.textContent = "";
+    aiAnalysisContent.replaceChildren();
+    setText(aiAnalysisFiles, "");
 
     try {
-
-        const response = await fetch(
-            `http://127.0.0.1:8000/api/repository/ai-analysis?url=${encodeURIComponent(currentRepository.url)}`
+        const data = await fetchJSON(
+            `${API_BASE}/api/repository/ai-analysis?url=${encodeURIComponent(currentRepository.url)}`
         );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(
-                data.detail || "Gemini AI analysis failed."
-            );
-        }
 
         if (!data.ai_analysis) {
             throw new Error("Gemini returned an empty analysis.");
         }
 
-        // Display AI-generated report safely
         renderAIAnalysis(data.ai_analysis);
 
         const inspectedCount =
@@ -389,349 +607,986 @@ async function loadAIAnalysis() {
         aiAnalysisStatus.textContent =
             "AI repository analysis completed successfully!";
 
-        aiAnalysisFiles.textContent =
-            "Source files inspected: " + inspectedCount;
+        setText(
+            aiAnalysisFiles,
+            "Source files inspected: " + inspectedCount
+        );
 
     } catch (error) {
-
         aiAnalysisStatus.textContent =
             "AI analysis failed: " + error.message;
 
-        aiAnalysisContent.textContent =
-            "Please check the backend server and Gemini API configuration.";
-
+        showMessage(
+            aiAnalysisContent,
+            "Please check the backend server and Gemini API configuration."
+        );
     }
 }
-// Connect GitHub repository
-button.addEventListener("click", async () => {
-    const url = input.value.trim();
 
-    if (!url) {
-        status.textContent = "Please enter a GitHub repository URL.";
+// ========================================
+// AI CODE QUALITY & SECURITY REVIEW
+// ========================================
+
+function renderQualityFindings(findings) {
+    if (!qualityFindings) return;
+
+    qualityFindings.replaceChildren();
+
+    if (!Array.isArray(findings) || findings.length === 0) {
+        showMessage(
+            qualityFindings,
+            "No review findings were returned."
+        );
         return;
     }
 
-    button.disabled = true;
-    panel.hidden = true;
-    status.textContent = "Connecting to GitHub...";
+    findings.forEach(finding => {
+        const card = document.createElement("div");
+        card.className = "quality-finding";
 
-    try {
-        const response = await fetch(
-            `http://127.0.0.1:8000/api/repository?url=${encodeURIComponent(url)}`
+        const level = String(
+            finding.severity || "suggestion"
+        ).toLowerCase();
+
+        const allowedLevels = ["critical", "warning", "suggestion"];
+        const safeLevel = allowedLevels.includes(level)
+            ? level
+            : "suggestion";
+
+        const severity = document.createElement("span");
+        severity.className =
+            "finding-meta finding-" + safeLevel;
+        severity.textContent = safeLevel.toUpperCase();
+
+        const title = document.createElement("h4");
+        title.textContent =
+            finding.title || "Code review finding";
+
+        const file = document.createElement("p");
+        file.className = "finding-file";
+
+        file.textContent =
+            "File: " + (finding.file || "Not specified") +
+            (finding.line ? " | Line: " + finding.line : "");
+
+        const description = document.createElement("p");
+        description.textContent =
+            finding.description ||
+            finding.explanation ||
+            "No description provided.";
+
+        const recommendation = document.createElement("p");
+        recommendation.textContent =
+            "Recommendation: " +
+            (finding.recommendation || "No recommendation provided.");
+
+        card.append(
+            severity,
+            title,
+            file,
+            description,
+            recommendation
         );
 
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.detail || "Repository not found.");
+        if (finding.evidence) {
+            const evidence = document.createElement("p");
+            evidence.textContent = "Evidence: " + finding.evidence;
+            card.appendChild(evidence);
         }
 
-        currentRepository = data.repository;
-
-        document.getElementById("repoName").textContent =
-            currentRepository.full_name;
-
-        document.getElementById("repoDescription").textContent =
-            currentRepository.description || "No description available.";
-
-        document.getElementById("repoOwner").textContent =
-            currentRepository.owner;
-
-        document.getElementById("repoLanguage").textContent =
-            currentRepository.language || "Unknown";
-
-        document.getElementById("repoBranch").textContent =
-            currentRepository.default_branch;
-
-        document.getElementById("repoStars").textContent =
-            currentRepository.stars;
-
-        const repoLink = document.getElementById("repoLink");
-        repoLink.href = currentRepository.url;
-
-        // Reset previous repository explorer
-        treeExplorer.hidden = true;
-        treeContainer.replaceChildren();
-        treeStatus.textContent = "";
-
-        fileViewer.hidden = true;
-        architectureResults.hidden = true;
-        aiAnalysisResults.hidden = true;
-        aiAnalysisContent.textContent = "";
-        aiAnalysisStatus.textContent = "";
-        aiAnalysisFiles.textContent = "";
-        fileContent.textContent = "Click a file to view its source code.";
-
-        panel.hidden = false;
-        status.textContent = "Repository connected successfully!";
-
-    } catch (error) {
-        currentRepository = null;
-        status.textContent = error.message;
-
-    } finally {
-        button.disabled = false;
-    }
-});
-
-// Repository analysis selection
-repositoryButton.addEventListener("click", async () => {
-    if (!currentRepository) {
-        status.textContent = "Connect a repository first.";
-        return;
-    }
-
-    document.getElementById("prSection").hidden = true;
-
-    repositoryButton.disabled = true;
-    treeExplorer.hidden = false;
-    treeStatus.textContent = "Fetching repository structure...";
-    treeContainer.replaceChildren();
-
-    fileViewer.hidden = true;
-
-    status.textContent =
-        "Loading repository: " + currentRepository.full_name;
-
-    try {
-        const response = await fetch(
-            `http://127.0.0.1:8000/api/repository/tree?url=${encodeURIComponent(currentRepository.url)}`
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(
-                data.detail || "Unable to fetch repository structure."
-            );
-        }
-
-        document.getElementById("totalFiles").textContent =
-            data.total_files;
-
-        document.getElementById("totalFolders").textContent =
-            data.total_folders;
-
-        // Build nested folder structure
-        const root = {};
-
-        data.structure.forEach(item => {
-            const parts = item.path.split("/");
-            let current = root;
-
-            parts.forEach((part, index) => {
-                if (!current[part]) {
-                    current[part] = {
-                        children: {},
-                        isFile: false,
-                        path: ""
-                    };
-                }
-
-                if (index === parts.length - 1) {
-                    current[part].path = item.path;
-
-                    if (item.type === "blob") {
-                        current[part].isFile = true;
-                    }
-                }
-
-                current = current[part].children;
-            });
-        });
-
-        // Render folders and files
-        function renderTree(nodes, container) {
-            Object.keys(nodes)
-                .sort((a, b) => {
-                    const aFolder =
-                        Object.keys(nodes[a].children).length > 0;
-
-                    const bFolder =
-                        Object.keys(nodes[b].children).length > 0;
-
-                    if (aFolder !== bFolder) {
-                        return aFolder ? -1 : 1;
-                    }
-
-                    return a.localeCompare(b);
-                })
-                .forEach(name => {
-                    const node = nodes[name];
-
-                    const hasChildren =
-                        Object.keys(node.children).length > 0;
-
-                    if (hasChildren) {
-                        const details =
-                            document.createElement("details");
-
-                        details.className = "tree-folder";
-
-                        const summary =
-                            document.createElement("summary");
-
-                        summary.textContent = "📁 " + name;
-
-                        const childContainer =
-                            document.createElement("div");
-
-                        childContainer.className = "tree-children";
-
-                        details.appendChild(summary);
-                        details.appendChild(childContainer);
-
-                        renderTree(node.children, childContainer);
-
-                        container.appendChild(details);
-
-                    } else if (node.isFile) {
-                        const file = document.createElement("button");
-
-                        file.type = "button";
-                        file.className = "tree-file";
-                        file.textContent = "📄 " + name;
-
-                        // Store complete repository file path
-                        file.dataset.path = node.path;
-
-                        container.appendChild(file);
-                    }
-                });
-        }
-
-        renderTree(root, treeContainer);
-        await loadArchitecture();
-        await loadAIAnalysis();
-
-        treeStatus.textContent = data.truncated
-            ? "Warning: GitHub returned a truncated repository tree."
-            : "Repository structure loaded successfully!";
-
-        status.textContent =
-            "Repository explorer ready: " + currentRepository.full_name;
-
-        treeExplorer.scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
-
-    } catch (error) {
-        treeStatus.textContent = error.message;
-        status.textContent = "Repository analysis could not load.";
-
-    } finally {
-        repositoryButton.disabled = false;
-    }
-});
-
-// File click handler - fetch and display actual source code
-treeContainer.addEventListener("click", async (event) => {
-    const fileButton = event.target.closest(".tree-file");
-
-    if (!fileButton || !currentRepository) {
-        return;
-    }
-
-    const path = fileButton.dataset.path;
-
-    if (!path) {
-        return;
-    }
-
-    fileViewer.hidden = false;
-
-    selectedFileName.textContent = path.split("/").pop();
-    selectedFilePath.textContent = path;
-    fileSize.textContent = "";
-
-    fileContent.textContent = "Loading file content...";
-
-    // Prevent repeated clicks while loading
-    treeContainer.querySelectorAll(".tree-file").forEach(file => {
-        file.disabled = true;
+        qualityFindings.appendChild(card);
     });
+}
+
+async function loadCodeReview() {
+    if (!currentRepository) {
+        setText(
+            qualityReviewStatus,
+            "Please connect a GitHub repository first."
+        );
+        return;
+    }
+
+    if (!runCodeReviewBtn) {
+        console.error("Code review button was not found.");
+        return;
+    }
+
+    runCodeReviewBtn.disabled = true;
+    runCodeReviewBtn.textContent = "Analyzing repository...";
+
+    qualitySection.hidden = false;
+
+    setText(
+        qualityReviewStatus,
+        "Gemini is inspecting repository source code. Please wait..."
+    );
+
+    showMessage(qualityFindings, "Review in progress...");
 
     try {
-        const response = await fetch(
-            `http://127.0.0.1:8000/api/repository/file?url=${encodeURIComponent(currentRepository.url)}&path=${encodeURIComponent(path)}`
+        const data = await fetchJSON(
+            `${API_BASE}/api/repository/code-review?url=${encodeURIComponent(currentRepository.url)}`
         );
 
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(
-                data.detail || "Unable to load file."
-            );
+        if (data.success === false) {
+            throw new Error("The backend could not complete the review.");
         }
 
-        fileContent.textContent = data.content;
+        const counts = data.counts || {};
 
-        fileSize.textContent =
-            `${data.size.toLocaleString()} bytes`;
+        setText(qualityScore, data.score ?? "--");
+        setText(
+            qualityScoreLabel,
+            data.score_label || "Analysis completed"
+        );
 
-        status.textContent = "File loaded: " + path;
+        setText(criticalIssues, counts.critical ?? 0);
+        setText(warningIssues, counts.warning ?? 0);
+        setText(suggestionIssues, counts.suggestion ?? 0);
 
-        fileViewer.scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
+        renderQualityFindings(data.findings);
+
+        setText(
+            qualityReviewStatus,
+            `Review completed! ${data.total_findings ?? data.findings?.length ?? 0} findings detected across ${data.files_count ?? 0} inspected files.`
+        );
+
+        console.log("Code review completed:", data);
 
     } catch (error) {
-        fileContent.textContent = "Error: " + error.message;
-        status.textContent = error.message;
+        setText(
+            qualityReviewStatus,
+            "Code review failed: " + error.message
+        );
+
+        showMessage(
+            qualityFindings,
+            "Unable to complete review. Check the backend server and Gemini API."
+        );
+
+        console.error("Code review error:", error);
 
     } finally {
-        treeContainer.querySelectorAll(".tree-file").forEach(file => {
-            file.disabled = false;
-        });
+        runCodeReviewBtn.disabled = false;
+        runCodeReviewBtn.textContent = "✦ Run AI Code Review";
     }
-});
+}
 
-// Pull request analysis selection
-document.getElementById("pullRequestAnalysis")
-    .addEventListener("click", () => {
-        if (!currentRepository) {
+// Attach the review button event listener
+if (runCodeReviewBtn) {
+    runCodeReviewBtn.addEventListener("click", loadCodeReview);
+} else {
+    console.error("HTML element #runCodeReviewBtn was not found.");
+}
+
+// ========================================
+// CONNECT GITHUB REPOSITORY
+// ========================================
+
+if (button) {
+    button.addEventListener("click", async () => {
+        const url = input.value.trim();
+
+        if (!url) {
+            status.textContent =
+                "Please enter a GitHub repository URL.";
             return;
         }
 
-        treeExplorer.hidden = true;
-        fileViewer.hidden = true;
+        button.disabled = true;
+        panel.hidden = true;
+        status.textContent = "Connecting to GitHub...";
 
-        document.getElementById("prSection").hidden = false;
+        currentRepository = null;
 
-        status.textContent =
-            "Enter the pull request number for " +
-            currentRepository.full_name;
+        try {
+            const data = await fetchJSON(
+                `${API_BASE}/api/repository?url=${encodeURIComponent(url)}`
+            );
+
+            currentRepository = data.repository;
+
+            if (!currentRepository) {
+                throw new Error("Repository information was not returned.");
+            }
+
+            setText(
+                document.getElementById("repoName"),
+                currentRepository.full_name
+            );
+
+            setText(
+                document.getElementById("repoDescription"),
+                currentRepository.description || "No description available."
+            );
+
+            setText(
+                document.getElementById("repoOwner"),
+                currentRepository.owner
+            );
+
+            setText(
+                document.getElementById("repoLanguage"),
+                currentRepository.language || "Unknown"
+            );
+
+            setText(
+                document.getElementById("repoBranch"),
+                currentRepository.default_branch
+            );
+
+            setText(
+                document.getElementById("repoStars"),
+                currentRepository.stars
+            );
+
+            const repoLink = document.getElementById("repoLink");
+            repoLink.href = currentRepository.url;
+
+            // Reset previous results
+            treeExplorer.hidden = true;
+            treeContainer.replaceChildren();
+            setText(treeStatus, "");
+
+            fileViewer.hidden = true;
+            architectureResults.hidden = true;
+            aiAnalysisResults.hidden = true;
+
+            if (aiAnalysisContent) {
+                aiAnalysisContent.replaceChildren();
+            }
+
+            setText(aiAnalysisStatus, "");
+            setText(aiAnalysisFiles, "");
+
+            setText(
+                fileContent,
+                "Click a file to view its source code."
+            );
+
+            const analyticsSection =
+                document.getElementById("analyticsSection");
+
+            if (analyticsSection) {
+                analyticsSection.hidden = true;
+            }
+
+            qualitySection.hidden = false;
+            resetQualityReview();
+
+            panel.hidden = false;
+
+            status.textContent =
+                "Repository connected successfully!";
+
+        } catch (error) {
+            currentRepository = null;
+            status.textContent = error.message;
+
+        } finally {
+            button.disabled = false;
+        }
     });
+}
 
-// Pull request number selection
-document.getElementById("continuePR")
-    .addEventListener("click", () => {
+// ========================================
+// REPOSITORY EXPLORER
+// ========================================
+
+if (repositoryButton) {
+    repositoryButton.addEventListener("click", async () => {
         if (!currentRepository) {
             status.textContent = "Connect a repository first.";
             return;
         }
 
-        const number =
-            document.getElementById("prNumber").value.trim();
+        document.getElementById("prSection").hidden = true;
 
-        if (!/^[1-9]\d*$/.test(number)) {
-            status.textContent = "Enter a valid pull request number.";
-            return;
-        }
+        repositoryButton.disabled = true;
+        treeExplorer.hidden = false;
+        treeStatus.textContent =
+            "Fetching repository structure...";
+
+        treeContainer.replaceChildren();
+        fileViewer.hidden = true;
 
         status.textContent =
-            "Pull request #" + number +
-            " selected for " + currentRepository.full_name +
-            ". PR analysis will be implemented next.";
+            "Loading repository: " + currentRepository.full_name;
+
+        try {
+            const data = await fetchJSON(
+                `${API_BASE}/api/repository/tree?url=${encodeURIComponent(currentRepository.url)}`
+            );
+
+            setText(
+                document.getElementById("totalFiles"),
+                data.total_files
+            );
+
+            setText(
+                document.getElementById("totalFolders"),
+                data.total_folders
+            );
+
+            const root = {};
+
+            (data.structure || []).forEach(item => {
+                const parts = item.path.split("/");
+                let current = root;
+
+                parts.forEach((part, index) => {
+                    if (!current[part]) {
+                        current[part] = {
+                            children: {},
+                            isFile: false,
+                            path: ""
+                        };
+                    }
+
+                    if (index === parts.length - 1) {
+                        current[part].path = item.path;
+
+                        if (item.type === "blob") {
+                            current[part].isFile = true;
+                        }
+                    }
+
+                    current = current[part].children;
+                });
+            });
+
+            function renderTree(nodes, container) {
+                Object.keys(nodes)
+                    .sort((a, b) => {
+                        const aFolder =
+                            Object.keys(nodes[a].children).length > 0;
+
+                        const bFolder =
+                            Object.keys(nodes[b].children).length > 0;
+
+                        if (aFolder !== bFolder) {
+                            return aFolder ? -1 : 1;
+                        }
+
+                        return a.localeCompare(b);
+                    })
+                    .forEach(name => {
+                        const node = nodes[name];
+
+                        const hasChildren =
+                            Object.keys(node.children).length > 0;
+
+                        if (hasChildren) {
+                            const details =
+                                document.createElement("details");
+
+                            details.className = "tree-folder";
+
+                            const summary =
+                                document.createElement("summary");
+
+                            summary.textContent = "📁 " + name;
+
+                            const childContainer =
+                                document.createElement("div");
+
+                            childContainer.className = "tree-children";
+
+                            details.append(summary, childContainer);
+
+                            renderTree(node.children, childContainer);
+
+                            container.appendChild(details);
+
+                        } else if (node.isFile) {
+                            const file =
+                                document.createElement("button");
+
+                            file.type = "button";
+                            file.className = "tree-file";
+                            file.textContent = "📄 " + name;
+                            file.dataset.path = node.path;
+
+                            container.appendChild(file);
+                        }
+                    });
+            }
+
+            renderTree(root, treeContainer);
+
+            await loadArchitecture();
+            await loadAIAnalysis();
+
+            treeStatus.textContent = data.truncated
+                ? "Warning: GitHub returned a truncated repository tree."
+                : "Repository structure loaded successfully!";
+
+            status.textContent =
+                "Repository explorer ready: " +
+                currentRepository.full_name;
+
+            treeExplorer.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+
+        } catch (error) {
+            treeStatus.textContent = error.message;
+            status.textContent =
+                "Repository analysis could not load.";
+
+        } finally {
+            repositoryButton.disabled = false;
+        }
     });
+}
 
 // ========================================
-//
- // ========================================
- // CODERUBRIC SIDEBAR NAVIGATION
- // ========================================
+// SOURCE CODE FILE VIEWER
+// ========================================
+
+if (treeContainer) {
+    treeContainer.addEventListener("click", async event => {
+        const fileButton = event.target.closest(".tree-file");
+
+        if (!fileButton || !currentRepository) return;
+
+        const path = fileButton.dataset.path;
+
+        if (!path) return;
+
+        fileViewer.hidden = false;
+
+        selectedFileName.textContent = path.split("/").pop();
+        selectedFilePath.textContent = path;
+        fileSize.textContent = "";
+
+        fileContent.textContent = "Loading file content...";
+
+        treeContainer.querySelectorAll(".tree-file").forEach(file => {
+            file.disabled = true;
+        });
+
+        try {
+            const data = await fetchJSON(
+                `${API_BASE}/api/repository/file?url=${encodeURIComponent(currentRepository.url)}&path=${encodeURIComponent(path)}`
+            );
+
+            fileContent.textContent = data.content;
+
+            fileSize.textContent =
+                `${Number(data.size || 0).toLocaleString()} bytes`;
+
+            status.textContent = "File loaded: " + path;
+
+            fileViewer.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+
+        } catch (error) {
+            fileContent.textContent =
+                "Error: " + error.message;
+
+            status.textContent = error.message;
+
+        } finally {
+            treeContainer.querySelectorAll(".tree-file").forEach(file => {
+                file.disabled = false;
+            });
+        }
+    });
+}
+
+// ========================================
+// PULL REQUEST SELECTION
+// ========================================
+
+// ========================================
+// PULL REQUEST REVIEW DASHBOARD
+// ========================================
+
+const pullRequestButton =
+    document.getElementById("pullRequestAnalysis");
+
+const continuePRButton =
+    document.getElementById("continuePR");
+
+const prSection =
+    document.getElementById("prSection");
+
+const prRepoUrl =
+    document.getElementById("prRepoUrl");
+
+const prNumberInput =
+    document.getElementById("prNumber");
+
+const prReviewStatus =
+    document.getElementById("prReviewStatus");
+
+const prResults =
+    document.getElementById("prResults");
+
+const prFindingsList =
+    document.getElementById("prFindingsList");
+
+
+// Validate that the entered URL points to a GitHub repository.
+function isValidGitHubRepositoryUrl(value) {
+    try {
+        const parsed = new URL(value);
+
+        if (
+            parsed.protocol !== "https:" ||
+            parsed.hostname.toLowerCase() !== "github.com"
+        ) {
+            return false;
+        }
+
+        const parts = parsed.pathname
+            .split("/")
+            .filter(Boolean);
+
+        return (
+            parts.length === 2 &&
+            Boolean(parts[0]) &&
+            Boolean(parts[1].replace(/\.git$/i, ""))
+        );
+
+    } catch {
+        return false;
+    }
+}
+
+
+// Hide other analysis panels when opening PR review.
+function preparePullRequestDashboard() {
+    if (!prSection) return;
+
+    if (treeExplorer) treeExplorer.hidden = true;
+    if (fileViewer) fileViewer.hidden = true;
+    if (architectureResults) architectureResults.hidden = true;
+    if (aiAnalysisResults) aiAnalysisResults.hidden = true;
+    if (qualitySection) qualitySection.hidden = true;
+
+    const analyticsSection =
+        document.getElementById("analyticsSection");
+
+    if (analyticsSection) {
+        analyticsSection.hidden = true;
+    }
+
+    prSection.hidden = false;
+
+    if (currentRepository && prRepoUrl) {
+        prRepoUrl.value = currentRepository.url || "";
+    }
+
+    if (prResults) {
+        prResults.hidden = true;
+    }
+
+    setText(
+        prReviewStatus,
+        "Enter a GitHub repository URL and pull request number to begin."
+    );
+
+    prSection.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+}
+
+
+// Open the PR dashboard from the existing Pull Requests button.
+if (pullRequestButton) {
+    pullRequestButton.addEventListener("click", () => {
+        preparePullRequestDashboard();
+
+        if (currentRepository) {
+            setText(
+                status,
+                "Ready to review pull requests for " +
+                currentRepository.full_name
+            );
+        } else {
+            setText(
+                status,
+                "Enter any public GitHub repository URL to review its pull requests."
+            );
+        }
+    });
+}
+
+
+// Animate the PR quality score and circular progress indicator.
+function animatePRScore(score) {
+    const scoreElement =
+        document.getElementById("prQualityScore");
+
+    const scoreRing =
+        document.getElementById("prScoreRing");
+
+    const safeScore = Math.max(
+        0,
+        Math.min(100, Number(score) || 0)
+    );
+
+    if (scoreRing) {
+        scoreRing.style.background =
+            `conic-gradient(#818cf8 ${safeScore * 3.6}deg, #334155 0deg)`;
+    }
+
+    if (!scoreElement) return;
+
+    const duration = 900;
+    const startTime = performance.now();
+
+    function updateScore(currentTime) {
+        const progress = Math.min(
+            (currentTime - startTime) / duration,
+            1
+        );
+
+        const easedProgress =
+            1 - Math.pow(1 - progress, 3);
+
+        const currentScore = Math.round(
+            safeScore * easedProgress
+        );
+
+        scoreElement.textContent = currentScore;
+
+        if (progress < 1) {
+            requestAnimationFrame(updateScore);
+        }
+    }
+
+    scoreElement.textContent = "0";
+    requestAnimationFrame(updateScore);
+}
+
+
+// Render findings safely using DOM elements and textContent.
+function renderPRFindings(findings) {
+    if (!prFindingsList) return;
+
+    prFindingsList.replaceChildren();
+
+    if (!Array.isArray(findings) || findings.length === 0) {
+        const emptyState = document.createElement("div");
+        emptyState.className = "pr-empty-state";
+
+        const heading = document.createElement("h3");
+        heading.textContent = "No issues found";
+
+        const description = document.createElement("p");
+        description.textContent =
+            "Gemini did not identify any reportable issues in the inspected pull request changes.";
+
+        emptyState.append(heading, description);
+        prFindingsList.appendChild(emptyState);
+
+        return;
+    }
+
+    findings.forEach((finding, index) => {
+        const card = document.createElement("details");
+        card.className = "pr-finding";
+
+        const severityValue = String(
+            finding.severity || "suggestion"
+        ).toLowerCase();
+
+        const allowedSeverities = [
+            "critical",
+            "warning",
+            "suggestion"
+        ];
+
+        const severity = allowedSeverities.includes(severityValue)
+            ? severityValue
+            : "suggestion";
+
+        const header = document.createElement("summary");
+        header.className = "pr-finding-header";
+
+        const titleArea = document.createElement("div");
+
+        const severityBadge = document.createElement("span");
+        severityBadge.className =
+            "pr-severity " + severity;
+        severityBadge.textContent = severity.toUpperCase();
+
+        const title = document.createElement("strong");
+        title.textContent =
+            finding.title || `Finding ${index + 1}`;
+
+        titleArea.append(severityBadge, title);
+
+        const category = document.createElement("span");
+        category.className = "pr-finding-category";
+        category.textContent =
+            String(finding.category || "code_quality")
+                .replace(/_/g, " ");
+
+        header.append(titleArea, category);
+
+        const details = document.createElement("div");
+        details.className = "pr-finding-details";
+
+        const file = document.createElement("p");
+        file.textContent =
+            "File: " + (finding.file || "Not specified");
+
+        if (
+            finding.line !== null &&
+            finding.line !== undefined &&
+            finding.line !== ""
+        ) {
+            file.textContent += " | Line: " + finding.line;
+        }
+
+        const explanation = document.createElement("p");
+        explanation.textContent =
+            finding.explanation ||
+            finding.description ||
+            "No explanation provided.";
+
+        details.append(file, explanation);
+
+        if (finding.evidence) {
+            const evidence = document.createElement("p");
+            evidence.textContent =
+                "Evidence: " + finding.evidence;
+
+            details.appendChild(evidence);
+        }
+
+        if (finding.recommendation) {
+            const recommendation = document.createElement("p");
+            recommendation.textContent =
+                "Recommendation: " + finding.recommendation;
+
+            details.appendChild(recommendation);
+        }
+
+        card.append(header, details);
+        prFindingsList.appendChild(card);
+    });
+}
+
+
+// Display the completed PR review response.
+function renderPRResults(data) {
+    if (!prResults) return;
+
+    const counts = data.counts || {};
+
+    const score = Number(data.quality_score ?? 0);
+
+    setText(
+        document.getElementById("prRepositoryName"),
+        data.repository || "GitHub repository"
+    );
+
+    setText(
+        document.getElementById("prScoreLabel"),
+        data.score_label || "Review completed"
+    );
+
+    setText(
+        document.getElementById("prCriticalCount"),
+        counts.critical ?? 0
+    );
+
+    setText(
+        document.getElementById("prWarningCount"),
+        counts.warning ?? 0
+    );
+
+    setText(
+        document.getElementById("prSuggestionCount"),
+        counts.suggestion ?? 0
+    );
+
+    setText(
+        document.getElementById("prReviewSummary"),
+        data.review_summary || "No review summary was provided."
+    );
+
+    setText(
+        document.getElementById("prFilesReviewed"),
+        data.files_reviewed ?? 0
+    );
+
+    setText(
+        document.getElementById("prFilesReceived"),
+        data.files_received ?? 0
+    );
+
+    setText(
+        document.getElementById("prFilesSkipped"),
+        data.files_without_patch ?? 0
+    );
+
+    const findings = Array.isArray(data.findings)
+        ? data.findings
+        : [];
+
+    setText(
+        document.getElementById("prTotalFindings"),
+        `${data.total_findings ?? findings.length} findings`
+    );
+
+    renderPRFindings(findings);
+
+    prResults.hidden = false;
+
+    animatePRScore(score);
+
+    prResults.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+}
+
+
+// Run the actual AI Pull Request Review.
+async function runPullRequestReview() {
+    if (!continuePRButton) return;
+
+    const repositoryUrl =
+        prRepoUrl?.value.trim() || "";
+
+    const pullRequestNumber =
+        prNumberInput?.value.trim() || "";
+
+    // Validate repository URL.
+    if (!repositoryUrl) {
+        setText(
+            prReviewStatus,
+            "Please enter a GitHub repository URL."
+        );
+
+        prRepoUrl?.focus();
+        return;
+    }
+
+    if (!isValidGitHubRepositoryUrl(repositoryUrl)) {
+        setText(
+            prReviewStatus,
+            "Invalid GitHub URL. Enter a URL like https://github.com/owner/repository."
+        );
+
+        prRepoUrl?.focus();
+        return;
+    }
+
+    // Validate pull request number.
+    if (!/^[1-9]\d*$/.test(pullRequestNumber)) {
+        setText(
+            prReviewStatus,
+            "Please enter a valid positive pull request number."
+        );
+
+        prNumberInput?.focus();
+        return;
+    }
+
+    continuePRButton.disabled = true;
+    continuePRButton.textContent = "✦ Reviewing Pull Request...";
+
+    if (prResults) {
+        prResults.hidden = true;
+    }
+
+    setText(
+        prReviewStatus,
+        `Gemini is inspecting pull request #${pullRequestNumber}. Please wait...`
+    );
+
+    try {
+        const endpoint =
+            `${API_BASE}/api/repository/pull-request/review` +
+            `?url=${encodeURIComponent(repositoryUrl)}` +
+            `&pr_number=${encodeURIComponent(pullRequestNumber)}`;
+
+        const response = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+                Accept: "application/json"
+            }
+        });
+
+        let data;
+
+        try {
+            data = await response.json();
+        } catch {
+            throw new Error(
+                "The server returned an invalid response."
+            );
+        }
+
+        if (!response.ok) {
+            const detail = data.detail || data.message;
+
+            throw new Error(
+                Array.isArray(detail)
+                    ? detail.map(item => item.msg || JSON.stringify(item)).join(", ")
+                    : detail || `Request failed (${response.status}).`
+            );
+        }
+
+        if (data.success === false) {
+            throw new Error(
+                data.message || "The pull request review could not be completed."
+            );
+        }
+
+        renderPRResults(data);
+
+        setText(
+            prReviewStatus,
+            `Pull request #${pullRequestNumber} reviewed successfully!`
+        );
+
+        setText(
+            status,
+            `AI review completed for pull request #${pullRequestNumber}.`
+        );
+
+        console.log("Pull request review completed:", data);
+
+    } catch (error) {
+        setText(
+            prReviewStatus,
+            "Pull request review failed: " + error.message
+        );
+
+        console.error("Pull request review error:", error);
+
+    } finally {
+        continuePRButton.disabled = false;
+        continuePRButton.textContent = "✦ Review Pull Request";
+    }
+}
+
+
+// Attach the PR review button.
+if (continuePRButton) {
+    continuePRButton.addEventListener(
+        "click",
+        runPullRequestReview
+    );
+} else {
+    console.error("HTML element #continuePR was not found.");
+}
+// ========================================
+// SIDEBAR NAVIGATION
+// ========================================
 
 const appShell = document.querySelector(".app-shell");
 const sidebarToggle = document.getElementById("sidebarToggle");
@@ -741,11 +1596,10 @@ const navigationTargets = {
     repositories: ".repository-connect",
     explorer: "#treeExplorer",
     architecture: "#architectureResults",
-    "ai-review": "#aiAnalysisResults",
+    "ai-review": "#qualitySection",
     "pull-requests": "#prSection"
 };
 
-// Sidebar toggle
 if (sidebarToggle && appShell) {
     sidebarToggle.addEventListener("click", () => {
         if (window.innerWidth <= 768) {
@@ -756,37 +1610,45 @@ if (sidebarToggle && appShell) {
     });
 }
 
-// Navigation click events
 document.querySelectorAll(".sidebar-nav .nav-item").forEach(item => {
-
     item.addEventListener("click", () => {
-
         const page = item.dataset.page;
         const targetSelector = navigationTargets[page];
 
-        // Update active menu
         document.querySelectorAll(".sidebar-nav .nav-item")
             .forEach(nav => nav.classList.remove("active"));
 
         item.classList.add("active");
+        // Open Pull Request dashboard directly from the sidebar.
+if (page === "pull-requests") {
+    preparePullRequestDashboard();
 
-        // History and Settings are future features
+    if (window.innerWidth <= 768) {
+        appShell.classList.remove("mobile-sidebar-open");
+    }
+
+    return;
+}
+
         if (!targetSelector) {
             status.textContent =
                 page === "history"
                     ? "Analysis History is coming soon."
                     : "Settings is coming soon.";
-
             return;
         }
 
         const target = document.querySelector(targetSelector);
 
-        // Check whether the selected section is available
-        if (!target || target.hidden || panel.hidden && page !== "dashboard" && page !== "repositories") {
+        if (
+            !target ||
+            target.hidden ||
+            (panel.hidden &&
+                page !== "dashboard" &&
+                page !== "repositories")
+        ) {
             status.textContent =
                 "Please connect a repository and run the required analysis first.";
-
             return;
         }
 
@@ -795,11 +1657,20 @@ document.querySelectorAll(".sidebar-nav .nav-item").forEach(item => {
             block: "start"
         });
 
-        // Close mobile sidebar
         if (window.innerWidth <= 768) {
             appShell.classList.remove("mobile-sidebar-open");
         }
-
     });
-
 });
+
+// ========================================
+// INITIALIZATION
+// ========================================
+
+console.log("CodeRubric JavaScript loaded successfully.");
+
+if (!runCodeReviewBtn) {
+    console.error(
+        "Code review button missing. Check HTML id='runCodeReviewBtn'."
+    );
+}
