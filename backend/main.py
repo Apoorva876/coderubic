@@ -1,6 +1,9 @@
 import base64
 import json
 import re
+import sqlite3
+from pathlib import Path
+from datetime import datetime, timezone
 from urllib.parse import quote, urlsplit
 
 import httpx
@@ -71,6 +74,80 @@ SOURCE_EXTENSIONS = (
 MAX_REVIEW_FILES = 20
 MAX_FILE_CHARS = 12000
 MAX_TOTAL_SOURCE_CHARS = 90000
+REVIEW_DB = Path(__file__).with_name("review_history.sqlite3")
+
+def init_review_db():
+    try:
+        with sqlite3.connect(REVIEW_DB) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS reviews (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                repository TEXT NOT NULL, repository_url TEXT NOT NULL,
+                pr_number INTEGER NOT NULL, quality_score INTEGER NOT NULL,
+                score_label TEXT NOT NULL, counts_json TEXT NOT NULL,
+                review_summary TEXT NOT NULL, findings_json TEXT NOT NULL,
+                files_reviewed INTEGER NOT NULL, files_json TEXT NOT NULL,
+                reviewed_at TEXT NOT NULL,
+                UNIQUE(repository, pr_number, reviewed_at)
+            )""")
+    except sqlite3.Error as error:
+        raise RuntimeError(f"Could not initialize review history: {error}")
+
+init_review_db()
+
+def save_review(payload, url, files):
+    try:
+        with sqlite3.connect(REVIEW_DB) as db:
+            existing = db.execute(
+                "SELECT id FROM reviews WHERE repository=? AND pr_number=? AND quality_score=? AND findings_json=? ORDER BY id DESC LIMIT 1",
+                (payload["repository"], payload["pull_request"], payload["quality_score"], json.dumps(payload["findings"], ensure_ascii=False))
+            ).fetchone()
+            if existing:
+                return existing[0]
+            cursor = db.execute(
+                """INSERT INTO reviews (repository, repository_url, pr_number, quality_score, score_label, counts_json, review_summary, findings_json, files_reviewed, files_json, reviewed_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (payload["repository"], url, payload["pull_request"], payload["quality_score"], payload["score_label"], json.dumps(payload["counts"]), payload["review_summary"], json.dumps(payload["findings"], ensure_ascii=False), payload["files_reviewed"], json.dumps(files), datetime.now(timezone.utc).isoformat())
+            )
+            return cursor.lastrowid
+    except sqlite3.Error as error:
+        raise HTTPException(status_code=500, detail=f"Review history database error: {error}")
+
+def review_record(row, complete=True):
+    record = {"id": row[0], "repository": row[1], "repository_url": row[2], "pr_number": row[3], "quality_score": row[4], "score_label": row[5], "counts": json.loads(row[6]), "review_summary": row[7], "files_reviewed": row[8], "reviewed_at": row[10]}
+    if complete:
+        record.update(findings=json.loads(row[9]), files=json.loads(row[11]))
+    return record
+
+@app.get("/api/reviews/history")
+def list_review_history():
+    try:
+        with sqlite3.connect(REVIEW_DB) as db:
+            rows = db.execute("SELECT id,repository,repository_url,pr_number,quality_score,score_label,counts_json,review_summary,files_reviewed,findings_json,reviewed_at,files_json FROM reviews ORDER BY id DESC").fetchall()
+        return {"reviews": [review_record(row, False) for row in rows]}
+    except (sqlite3.Error, ValueError) as error:
+        raise HTTPException(status_code=500, detail=f"Review history database error: {error}")
+
+@app.get("/api/reviews/history/{review_id}")
+def get_review_history(review_id: int):
+    try:
+        with sqlite3.connect(REVIEW_DB) as db:
+            row = db.execute("SELECT id,repository,repository_url,pr_number,quality_score,score_label,counts_json,review_summary,files_reviewed,findings_json,reviewed_at,files_json FROM reviews WHERE id=?", (review_id,)).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Review not found.")
+        return review_record(row)
+    except sqlite3.Error as error:
+        raise HTTPException(status_code=500, detail=f"Review history database error: {error}")
+
+@app.delete("/api/reviews/history/{review_id}")
+def delete_review_history(review_id: int):
+    try:
+        with sqlite3.connect(REVIEW_DB) as db:
+            cursor = db.execute("DELETE FROM reviews WHERE id=?", (review_id,))
+        if not cursor.rowcount:
+            raise HTTPException(status_code=404, detail="Review not found.")
+        return {"success": True}
+    except sqlite3.Error as error:
+        raise HTTPException(status_code=500, detail=f"Review history database error: {error}")
 
 
 # ============================================================
@@ -327,7 +404,7 @@ async def get_repository(url: str = Query(...)):
                 repo,
             )
 
-        return {
+        result = {
             "success": True,
             "repository": {
                 "name": data["name"],
@@ -344,6 +421,7 @@ async def get_repository(url: str = Query(...)):
                 "private": data["private"],
             },
         }
+        return result
 
     except HTTPException:
         raise
@@ -1795,7 +1873,7 @@ PULL REQUEST CHANGES:
         else:
             score_label = "Critical Issues Detected"
 
-        return {
+        result = {
             "success": True,
             "repository": repository,
             "pull_request": pr_number,
@@ -1815,7 +1893,16 @@ PULL REQUEST CHANGES:
                 "Pull request review completed.",
             ),
             "findings": findings,
+            "files": inspected_paths,
         }
+
+        save_review(
+            result,
+            f"https://github.com/{owner}/{repo}",
+            inspected_paths,
+        )
+
+        return result
 
     except HTTPException:
         raise

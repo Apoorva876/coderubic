@@ -1597,7 +1597,8 @@ const navigationTargets = {
     explorer: "#treeExplorer",
     architecture: "#architectureResults",
     "ai-review": "#qualitySection",
-    "pull-requests": "#prSection"
+    "pull-requests": "#prSection",
+    "review-history": "#reviewHistorySection"
 };
 
 if (sidebarToggle && appShell) {
@@ -1613,6 +1614,25 @@ if (sidebarToggle && appShell) {
 document.querySelectorAll(".sidebar-nav .nav-item").forEach(item => {
     item.addEventListener("click", () => {
         const page = item.dataset.page;
+        if (page === "review-history") {
+    document.querySelectorAll(".sidebar-nav .nav-item")
+        .forEach(nav => nav.classList.remove("active"));
+
+    item.classList.add("active");
+
+    document.querySelectorAll(".navigation-content section").forEach(section => {
+        if (section.id === "reviewHistorySection") {
+            section.hidden = false;
+        }
+    });
+
+    if (window.innerWidth <= 768) {
+        appShell.classList.remove("mobile-sidebar-open");
+    }
+
+    loadReviewHistory();
+    return;
+}
         const targetSelector = navigationTargets[page];
 
         document.querySelectorAll(".sidebar-nav .nav-item")
@@ -1673,4 +1693,177 @@ if (!runCodeReviewBtn) {
     console.error(
         "Code review button missing. Check HTML id='runCodeReviewBtn'."
     );
+}
+
+// ========================================
+// REVIEW HISTORY
+// ========================================
+
+async function loadReviewHistory() {
+    const section = document.getElementById("reviewHistorySection");
+    const historyStatus = document.getElementById("historyStatus");
+    const historyRows = document.getElementById("historyRows");
+    const historyDetail = document.getElementById("historyDetail");
+
+    const totalElement = document.getElementById("historyTotal");
+    const averageElement = document.getElementById("historyAverage");
+    const criticalElement = document.getElementById("historyCritical");
+    const warningsElement = document.getElementById("historyWarnings");
+
+    section.hidden = false;
+    section.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    if (historyDetail) {
+        historyDetail.hidden = true;
+        historyDetail.replaceChildren();
+    }
+
+    historyStatus.textContent = "Loading review history...";
+    historyRows.replaceChildren();
+
+    try {
+        const data = await fetchJSON(`${API_BASE}/api/reviews/history`);
+        const reviews = data.reviews || [];
+
+        totalElement.textContent = reviews.length;
+
+        const average = reviews.length
+            ? Math.round(
+                reviews.reduce((sum, review) => sum + review.quality_score, 0)
+                / reviews.length
+            )
+            : 0;
+
+        averageElement.textContent = reviews.length ? `${average}/100` : "—";
+
+        criticalElement.textContent = reviews.reduce(
+            (sum, review) => sum + (review.counts?.critical || 0), 0
+        );
+
+        warningsElement.textContent = reviews.reduce(
+            (sum, review) => sum + (review.counts?.warning || 0), 0
+        );
+
+        if (!reviews.length) {
+            historyStatus.textContent = "No saved reviews yet.";
+            return;
+        }
+
+        historyStatus.textContent = `${reviews.length} saved review(s) found.`;
+
+        reviews.forEach(review => {
+            const card = document.createElement("article");
+            card.className = "analytics-card";
+
+            const heading = document.createElement("h3");
+            heading.textContent = review.repository;
+
+            const details = document.createElement("p");
+            details.textContent =
+                `PR #${review.pr_number} | Score: ${review.quality_score}/100 | ` +
+                `${review.files_reviewed} files reviewed`;
+
+            const date = document.createElement("p");
+            date.textContent = new Date(review.reviewed_at).toLocaleString();
+
+            const viewButton = document.createElement("button");
+            viewButton.type = "button";
+            viewButton.textContent = "View Details";
+            viewButton.addEventListener("click", () => {
+                loadReviewDetails(review.id);
+            });
+
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.textContent = "Delete";
+            deleteButton.addEventListener("click", async () => {
+                if (!confirm("Delete this saved review?")) return;
+
+                try {
+                    await fetchJSON(
+                        `${API_BASE}/api/reviews/history/${review.id}`,
+                        { method: "DELETE" }
+                    );
+                    await loadReviewHistory();
+                } catch (error) {
+                    historyStatus.textContent = error.message;
+                }
+            });
+
+            card.append(heading, details, date, viewButton, deleteButton);
+            historyRows.appendChild(card);
+        });
+
+    } catch (error) {
+        historyStatus.textContent = `Could not load review history: ${error.message}`;
+    }
+}
+
+async function loadReviewDetails(reviewId) {
+    const historyDetail = document.getElementById("historyDetail");
+    const historyStatus = document.getElementById("historyStatus");
+
+    historyDetail.hidden = false;
+    historyDetail.replaceChildren();
+    historyDetail.textContent = "Loading review details...";
+
+    try {
+        const review = await fetchJSON(
+            `${API_BASE}/api/reviews/history/${reviewId}`
+        );
+
+        historyDetail.replaceChildren();
+
+        const heading = document.createElement("h3");
+        heading.textContent =
+            `${review.repository} — PR #${review.pr_number}`;
+
+        const score = document.createElement("p");
+        score.textContent =
+            `Quality Score: ${review.quality_score}/100 (${review.score_label})`;
+
+        const summary = document.createElement("p");
+        summary.textContent = review.review_summary;
+
+        const findingsHeading = document.createElement("h4");
+        findingsHeading.textContent =
+            `Findings (${review.findings?.length || 0})`;
+
+        historyDetail.append(heading, score, summary, findingsHeading);
+
+        if (!review.findings?.length) {
+            const empty = document.createElement("p");
+            empty.textContent = "No issues or suggestions were found.";
+            historyDetail.appendChild(empty);
+        } else {
+            review.findings.forEach(finding => {
+                const item = document.createElement("div");
+                item.className = "finding-item";
+
+                const title = document.createElement("h4");
+                title.textContent = finding.title || finding.category || "Finding";
+
+                const description = document.createElement("p");
+                description.textContent = finding.description || "";
+
+                const severity = document.createElement("p");
+                severity.textContent =
+                    `Severity: ${finding.severity || "Unknown"}`;
+
+                item.append(title, description, severity);
+                historyDetail.appendChild(item);
+            });
+        }
+
+        historyDetail.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+
+        historyStatus.textContent = "Review details loaded.";
+
+    } catch (error) {
+        historyDetail.textContent =
+            `Could not load review details: ${error.message}`;
+    }
 }

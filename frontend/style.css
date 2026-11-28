@@ -2219,3 +2219,5 @@ button:not(.nav-item):not(.sidebar-toggle):not(.tree-file) {
     }
 
 }
+
+.history-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px;margin:10px 0;background:#172235;border:1px solid #334155;border-radius:12px;color:#dbeafe;flex-wrap:wrap}.history-row button{padding:9px 14px;border:1px solid #475569;border-radius:8px;background:#222f49;color:#e2e8f0;cursor:pointer}#historyDetail{margin-top:20px}#historyDetail p{color:#cbd5e1;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:650px){.history-row{align-items:flex-start;flex-direction:column}.history-row button{width:100%}}
