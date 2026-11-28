@@ -89,6 +89,85 @@
         </div>
 
     </div>
+    <section id="fileViewer" class="file-viewer" hidden>
+    <div class="file-viewer-header">
+        <div>
+            <h3 id="selectedFileName">Select a file</h3>
+            <p id="selectedFilePath"></p>
+        </div>
+        <span id="fileSize"></span>
+    </div>
+
+    <pre><code id="fileContent">Click a file to view its source code.</code></pre>
+</section>
+
+<section id="architectureResults" hidden>
+    <h2>Repository Architecture Analysis</h2>
+
+    <div class="architecture-grid">
+
+        <div class="architecture-card">
+            <h3>Frontend Technologies</h3>
+            <div id="frontendTech"></div>
+        </div>
+
+        <div class="architecture-card">
+            <h3>Backend Technologies</h3>
+            <div id="backendTech"></div>
+        </div>
+
+        <div class="architecture-card">
+            <h3>Databases</h3>
+            <div id="databaseTech"></div>
+        </div>
+
+        <div class="architecture-card">
+            <h3>Frameworks</h3>
+            <div id="frameworkTech"></div>
+        </div>
+
+    </div>
+
+    <div class="architecture-card">
+        <h3>Programming Languages</h3>
+        <div id="languageTech"></div>
+    </div>
+
+    <div class="architecture-card">
+        <h3>Main Entry Points</h3>
+        <div id="entryPoints"></div>
+    </div>
+
+    <div class="architecture-card">
+        <h3>Detected API Routes</h3>
+        <div id="apiRoutes"></div>
+    </div>
+    <div class="architecture-card">
+    <h3>Backend Components</h3>
+    <div id="backendComponents"></div>
+</div>
+
+<div class="architecture-card">
+    <h3>Database Connection Files</h3>
+    <div id="databaseFiles"></div>
+</div>
+
+<div class="architecture-card">
+    <h3>Component Relationships</h3>
+    <div id="componentRelationships"></div>
+</div>
+    <div class="architecture-card">
+    <h3>Repository Architecture Diagram</h3>
+
+    <div id="architectureDiagram">
+        <p class="architecture-empty">
+            Architecture diagram will appear here.
+        </p>
+    </div>
+</div>
+    <p id="architectureStatus"></p>
+</section>
+
 
     <p id="treeStatus"></p>
 

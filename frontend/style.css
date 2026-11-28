@@ -1,92 +1,174 @@
 
+/* =========================================
+   CODERUBRIC - COMPLETE STYLESHEET
+   Dark Developer Dashboard Theme
+========================================= */
+
+/* 1. Global reset */
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
 
-body {
-    font-family: Arial, Helvetica, sans-serif;
-    background: #0f172a;
-    color: #f8fafc;
-    min-height: 100vh;
+:root {
+    --background: #0f172a;
+    --surface: #1e293b;
+    --surface-light: #273449;
+    --border: #334155;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --text: #f8fafc;
+    --text-secondary: #94a3b8;
+    --success: #22c55e;
+    --danger: #ef4444;
 }
 
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    min-height: 100vh;
+    background: var(--background);
+    color: var(--text);
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* 2. Header */
+
 header {
+    width: 100%;
+    min-height: 65px;
+    padding: 15px 5%;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 22px 7%;
     background: #111827;
-    border-bottom: 1px solid #334155;
+    border-bottom: 1px solid var(--border);
 }
 
-header h2 {
-    font-size: 27px;
+header h1,
+.logo {
     color: #60a5fa;
+    font-size: 22px;
+    font-weight: 700;
 }
 
-header span {
-    color: #94a3b8;
+header p {
+    color: var(--text-secondary);
+    font-size: 12px;
 }
+
+/* 3. Main content */
 
 main {
-    width: 86%;
-    max-width: 1200px;
-    margin: 65px auto;
+    width: 90%;
+    max-width: 1150px;
+    margin: 45px auto;
 }
 
-main > h1 {
-    font-size: 38px;
-    margin-bottom: 18px;
+section {
+    margin-bottom: 28px;
 }
 
-main > p {
-    color: #94a3b8;
-    line-height: 1.7;
-    margin-bottom: 25px;
+h1, h2, h3, h4 {
+    color: var(--text);
+    line-height: 1.4;
 }
 
-.repository-input {
-    display: flex;
-    gap: 12px;
-    margin: 30px 0 15px;
+h2 {
+    font-size: 25px;
+    margin-bottom: 10px;
+}
+
+h3 {
+    font-size: 18px;
+    margin-bottom: 12px;
+}
+
+p {
+    color: var(--text-secondary);
+}
+
+[hidden] {
+    display: none !important;
+}
+
+/* 4. Repository introduction */
+
+.hero {
+    margin-bottom: 28px;
+}
+
+.hero h2 {
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.hero p {
+    font-size: 14px;
+    margin-top: 8px;
+}
+
+/* 5. Repository URL form */
+
+#repoUrl {
+    width: 100%;
+    min-width: 0;
+    padding: 13px 15px;
+    margin: 12px 0;
+
+    background: var(--surface);
+    color: var(--text);
+
+    border: 1px solid #475569;
+    border-radius: 7px;
+    outline: none;
+
+    font-size: 14px;
+}
+
+#repoUrl:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
 }
 
 input {
-    padding: 15px;
-    border: 1px solid #475569;
-    border-radius: 8px;
-    background: #1e293b;
-    color: white;
-    font-size: 15px;
-    outline: none;
+    font-family: inherit;
 }
 
-.repository-input input {
-    flex: 1;
-    min-width: 0;
+input::placeholder {
+    color: #64748b;
 }
 
-input:focus {
-    border-color: #3b82f6;
-}
+/* 6. Buttons */
 
 button {
-    padding: 14px 22px;
-    border: none;
-    border-radius: 8px;
-    background: #2563eb;
+    padding: 11px 20px;
+    border: 1px solid var(--primary);
+    border-radius: 7px;
+
+    background: var(--primary);
     color: white;
-    font-size: 15px;
-    font-weight: bold;
+
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+
     cursor: pointer;
-    transition: 0.2s;
+    transition: background 0.2s ease, transform 0.2s ease;
 }
 
 button:hover {
-    background: #1d4ed8;
-    transform: translateY(-1px);
+    background: var(--primary-hover);
+}
+
+button:active {
+    transform: scale(0.98);
 }
 
 button:disabled {
@@ -94,106 +176,512 @@ button:disabled {
     cursor: not-allowed;
 }
 
-#status {
-    color: #60a5fa;
-    margin: 20px 0;
+/* 7. Status message */
+
+#status,
+#treeStatus {
+    margin-top: 12px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    overflow-wrap: anywhere;
 }
+
+/* 8. Repository information panel */
 
 #repositoryPanel {
-    margin-top: 40px;
+    width: 100%;
+    margin-top: 25px;
 }
 
-#repositoryPanel h2 {
-    margin: 30px 0 20px;
-    font-size: 24px;
-}
-
+#repositoryPanel > div,
+.repo-card,
 .repository-card {
-    background: #1e293b;
-    border: 1px solid #334155;
-    border-radius: 12px;
-    padding: 28px;
-    margin: 20px 0;
+    padding: 22px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
 }
 
-.repository-card h3 {
+#repoName {
     color: #60a5fa;
-    font-size: 23px;
+    font-size: 21px;
+    margin-bottom: 10px;
+}
+
+#repoDescription {
     margin-bottom: 15px;
+    color: var(--text-secondary);
 }
 
-.repository-card p {
+#repoOwner,
+#repoLanguage,
+#repoBranch,
+#repoStars {
+    margin: 7px 0;
     color: #cbd5e1;
-    margin: 12px 0;
-    line-height: 1.5;
 }
 
-.repository-card a {
+#repoLink {
     display: inline-block;
     margin-top: 12px;
     color: #60a5fa;
     text-decoration: none;
 }
 
-.repository-card a:hover {
+#repoLink:hover {
     text-decoration: underline;
 }
 
+/* 9. Analysis options */
+
 .analysis-options {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-    margin: 25px 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+    margin-top: 15px;
 }
 
 .analysis-options button {
-    min-height: 100px;
-    font-size: 18px;
-    border: 1px solid #3b82f6;
-    background: #1e293b;
+    min-height: 65px;
+    padding: 15px;
+    background: var(--surface);
+    border: 1px solid var(--primary);
+    border-radius: 8px;
+    color: var(--text);
 }
 
 .analysis-options button:hover {
     background: #1d4ed8;
 }
 
+/* 10. Pull request section */
+
 #prSection {
-    background: #1e293b;
-    border: 1px solid #334155;
-    border-radius: 12px;
-    padding: 25px;
-    margin-top: 25px;
+    margin-top: 20px;
+    padding: 22px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
 }
 
-#prSection input {
+#prNumber {
+    width: 100%;
+    padding: 12px;
+    margin: 12px 0;
+
+    background: #0f172a;
+    color: white;
+
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    outline: none;
+}
+
+#prNumber:focus {
+    border-color: var(--primary);
+}
+
+/* =========================================
+   11. REPOSITORY EXPLORER
+========================================= */
+
+#treeExplorer {
+    width: 100%;
+    margin-top: 30px;
+    color: var(--text);
+}
+
+#treeExplorer h2 {
+    font-size: 22px;
+    margin-bottom: 15px;
+}
+
+/* Repository statistics */
+
+.tree-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 160px));
+    gap: 15px;
+    margin: 18px 0;
+}
+
+.tree-stat {
+    padding: 17px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+}
+
+.tree-stat h3 {
+    margin: 0;
+    color: #60a5fa;
+    font-size: 25px;
+}
+
+.tree-stat p {
+    margin-top: 5px;
+    font-size: 13px;
+}
+
+/* Explorer layout */
+
+.tree-layout {
     display: block;
     width: 100%;
-    margin: 15px 0;
 }
 
-#repositoryPanel[hidden],
-#prSection[hidden] {
-    display: none;
+.folder-panel {
+    width: 100%;
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
 }
 
-@media (max-width: 650px) {
+.folder-panel h3 {
+    margin-bottom: 15px;
+    font-size: 17px;
+}
+
+/* Tree container */
+
+#treeContainer {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+}
+
+/* Folder rows */
+
+.tree-folder {
+    display: block;
+    margin: 5px 0;
+}
+
+.tree-folder summary {
+    padding: 7px 10px;
+    color: #e2e8f0;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 6px;
+    list-style-position: inside;
+}
+
+.tree-folder summary:hover {
+    background: var(--surface-light);
+    color: #60a5fa;
+}
+
+.tree-children {
+    display: block;
+    margin-left: 17px;
+    padding-left: 12px;
+    border-left: 1px solid #475569;
+}
+
+/* File buttons */
+
+#treeContainer .tree-file {
+    display: block;
+    width: auto;
+    max-width: 100%;
+
+    margin: 3px 0;
+    padding: 7px 12px;
+
+    background: transparent;
+    color: #cbd5e1;
+
+    border: none;
+    border-radius: 6px;
+    box-shadow: none;
+
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 400;
+    text-align: left;
+
+    cursor: pointer;
+}
+
+#treeContainer .tree-file:hover {
+    background: var(--surface-light);
+    color: #60a5fa;
+}
+
+#treeContainer .tree-file:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+/* =========================================
+   12. FILE VIEWER
+========================================= */
+
+.file-viewer {
+    display: block;
+    width: 100%;
+    margin-top: 25px;
+    overflow: hidden;
+
+    background: #111827;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.file-viewer[hidden] {
+    display: none !important;
+}
+
+/* File header */
+
+.file-viewer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+
+    padding: 17px 20px;
+
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.file-viewer-header h3 {
+    margin: 0;
+    color: #60a5fa;
+    font-size: 16px;
+}
+
+.file-viewer-header p {
+    margin-top: 5px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+#fileSize {
+    color: #94a3b8;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* Source code area */
+
+.file-viewer pre {
+    width: 100%;
+    max-height: 600px;
+    margin: 0;
+    padding: 22px;
+
+    overflow: auto;
+
+    background: #0b1220;
+    color: #e2e8f0;
+
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.7;
+
+    white-space: pre;
+}
+
+.file-viewer code {
+    font-family: inherit;
+}
+
+/* =========================================
+   13. Scrollbars
+========================================= */
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #475569 #111827;
+}
+
+::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+}
+
+::-webkit-scrollbar-track {
+    background: #111827;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #475569;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #64748b;
+}
+
+/* =========================================
+   14. Responsive design
+========================================= */
+
+@media (max-width: 768px) {
+
     header {
-        flex-direction: column;
-        gap: 10px;
+        padding: 14px 5%;
     }
 
     main {
         width: 92%;
-        margin: 35px auto;
+        margin: 28px auto;
     }
 
-    main > h1 {
-        font-size: 28px;
+    .hero h2 {
+        font-size: 23px;
     }
 
-    .repository-input,
     .analysis-options {
-        display: flex;
+        grid-template-columns: 1fr;
+    }
+
+    .tree-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .folder-panel {
+        padding: 13px;
+    }
+
+    .file-viewer-header {
+        align-items: flex-start;
         flex-direction: column;
     }
+
+    .file-viewer pre {
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 420px) {
+
+    main {
+        width: 94%;
+    }
+
+    h2 {
+        font-size: 21px;
+    }
+
+    .tree-stat {
+        padding: 12px;
+    }
+
+    .tree-stat h3 {
+        font-size: 21px;
+    }
+}
+
+/* ===== ARCHITECTURE ANALYSIS ===== */
+
+#architectureResults {
+    margin-top: 30px;
+}
+
+.architecture-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+    margin: 20px 0;
+}
+
+.architecture-card {
+    padding: 20px;
+    margin-bottom: 15px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    min-width: 0;
+}
+
+.architecture-card h3 {
+    color: #60a5fa;
+    font-size: 16px;
+    margin-bottom: 15px;
+}
+
+.architecture-item {
+    display: inline-block;
+    padding: 7px 12px;
+    margin: 4px;
+    background: #334155;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    color: #e2e8f0;
+    font-size: 12px;
+}
+
+.architecture-empty {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.api-route {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 10px;
+    margin: 7px 0;
+    background: #0f172a;
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+}
+
+.api-method {
+    color: #4ade80;
+    font-weight: bold;
+    min-width: 55px;
+}
+
+.api-path {
+    color: #cbd5e1;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+}
+
+@media (max-width: 650px) {
+    .architecture-grid {
+        grid-template-columns: 1fr;
+    }
+}
+/* ===== ARCHITECTURE DIAGRAM ===== */
+
+#architectureDiagram {
+    width: 100%;
+    min-height: 250px;
+    padding: 20px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    overflow-x: auto;
+}
+
+#architectureDiagram svg {
+    display: block;
+    width: 100%;
+    min-width: 500px;
+    height: auto;
+}
+
+.architecture-node {
+    fill: #1e293b;
+    stroke: #60a5fa;
+    stroke-width: 2;
+}
+
+.architecture-node-text {
+    fill: #f8fafc;
+    font-size: 14px;
+    text-anchor: middle;
+}
+
+.architecture-connection {
+    stroke: #94a3b8;
+    stroke-width: 2;
+    fill: none;
 }
