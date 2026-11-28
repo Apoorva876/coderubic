@@ -1,0 +1,86 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeRubric | AI Code Intelligence</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <h2>CodeRubric</h2>
+        <span>AI Repository Intelligence</span>
+    </header>
+
+    <main>
+        <h1>Understand Your GitHub Repository</h1>
+
+        <p>
+            Analyze your repository, explore its architecture
+            and discover code quality issues using AI.
+        </p>
+
+        <div class="repository-input">
+            <input
+                type="url"
+                id="repoUrl"
+                placeholder="https://github.com/owner/repository"
+            >
+            <button id="analyzeBtn">Continue</button>
+        </div>
+
+        <p id="status">Enter a public GitHub repository URL.</p>
+
+        <section id="repositoryPanel" hidden>
+
+            <h2>Repository Information</h2>
+
+            <div class="repository-card">
+                <h3 id="repoName"></h3>
+                <p id="repoDescription"></p>
+
+                <p>Owner: <span id="repoOwner"></span></p>
+                <p>Language: <span id="repoLanguage"></span></p>
+                <p>Default branch: <span id="repoBranch"></span></p>
+                <p>Stars: <span id="repoStars"></span></p>
+
+                <a id="repoLink" target="_blank" rel="noopener noreferrer">
+                    View on GitHub
+                </a>
+            </div>
+
+            <h2>Choose Your Analysis</h2>
+
+            <div class="analysis-options">
+
+                <button id="repositoryAnalysis">
+                    Analyze Repository
+                </button>
+
+                <button id="pullRequestAnalysis">
+                    Analyze Pull Request
+                </button>
+
+            </div>
+
+            <div id="prSection" hidden>
+                <h3>Pull Request Analysis</h3>
+                <label for="prNumber">Enter Pull Request Number</label>
+                <input
+                    type="number"
+                    id="prNumber"
+                    min="1"
+                    placeholder="Example: 25"
+                >
+                <button id="continuePR">Continue</button>
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
