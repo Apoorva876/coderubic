@@ -2196,6 +2196,113 @@ async def get_repository_issues(
 # END GITHUB ISSUES EXPLORER
 # ============================================================
 
+# ============================================================
+# GITHUB ACTIONS EXPLORER
+# ============================================================
+
+@app.get("/api/repository/actions")
+async def get_repository_actions(
+    url: str = Query(
+        ...,
+        description="GitHub repository URL"
+    ),
+):
+    """Fetch GitHub Actions workflows and recent workflow runs."""
+
+    owner, repo = validate_github_url(url)
+
+    workflows_api = (
+        f"https://api.github.com/repos/{owner}/{repo}/actions/workflows"
+    )
+
+    runs_api = (
+        f"https://api.github.com/repos/{owner}/{repo}/actions/runs"
+    )
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=30.0,
+            follow_redirects=True
+        ) as client:
+
+            workflows_response = await client.get(
+                workflows_api,
+                params={"per_page": 100},
+                headers=GITHUB_HEADERS,
+            )
+
+            check_github_response(
+                workflows_response,
+                "repository workflows"
+            )
+
+            runs_response = await client.get(
+                runs_api,
+                params={"per_page": 30},
+                headers=GITHUB_HEADERS,
+            )
+
+            check_github_response(
+                runs_response,
+                "workflow runs"
+            )
+
+            workflows_data = workflows_response.json()
+            runs_data = runs_response.json()
+
+        return {
+            "success": True,
+            "repository": f"{owner}/{repo}",
+
+            "total_workflows": workflows_data.get("total_count", 0),
+
+            "workflows": [
+                {
+                    "id": workflow["id"],
+                    "name": workflow["name"],
+                    "path": workflow["path"],
+                    "state": workflow["state"],
+                    "html_url": workflow["html_url"],
+                    "created_at": workflow["created_at"],
+                    "updated_at": workflow["updated_at"],
+                }
+                for workflow in workflows_data.get("workflows", [])
+            ],
+
+            "total_runs": runs_data.get("total_count", 0),
+
+            "runs": [
+                {
+                    "id": run["id"],
+                    "name": run["name"],
+                    "display_title": run["display_title"],
+                    "status": run["status"],
+                    "conclusion": run["conclusion"],
+                    "branch": run["head_branch"],
+                    "event": run["event"],
+                    "created_at": run["created_at"],
+                    "updated_at": run["updated_at"],
+                    "html_url": run["html_url"],
+                    "run_number": run["run_number"],
+                }
+                for run in runs_data.get("workflow_runs", [])
+            ],
+        }
+
+    except HTTPException:
+        raise
+
+    except httpx.RequestError:
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to connect to GitHub."
+        )
+
+# ============================================================
+# END GITHUB ACTIONS EXPLORER
+# ============================================================
+
+
 @app.get("/api/repository/pull-request")
 async def get_pull_request_details(
     url: str = Query(

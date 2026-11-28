@@ -81,6 +81,15 @@
 <button class="nav-item" data-page="releases" type="button">
     <span class="nav-icon">🚀</span>
     <span class="nav-text">Releases</span>
+</button> 
+<button class="nav-item" data-page="issues" type="button">
+    <span class="nav-icon">🐛</span>
+    <span class="nav-text">Issues</span>
+</button>
+
+<button class="nav-item" data-page="actions" type="button">
+    <span class="nav-icon">⚙️</span>
+    <span class="nav-text">GitHub Actions</span>
 </button>
 
             <button class="nav-item" data-page="review-history" type="button">
@@ -1176,6 +1185,238 @@
 </section>
 
 <!-- END GITHUB RELEASES EXPLORER -->
+<!-- ============================================================
+     GITHUB ISSUES EXPLORER
+============================================================ -->
+
+<section id="issuesSection" class="issues-dashboard" hidden>
+
+    <div class="issues-heading">
+        <span class="issues-eyebrow">GITHUB REPOSITORY TOOLS</span>
+        <h2>GitHub Issues Explorer</h2>
+        <p>
+            View problems, bug reports, and feature requests
+            reported by people working on this repository.
+        </p>
+    </div>
+
+    <div class="issues-search-card">
+
+        <div class="issues-field">
+            <label for="issuesRepoUrl">GitHub Repository URL</label>
+
+            <input
+                type="url"
+                id="issuesRepoUrl"
+                placeholder="https://github.com/owner/repository"
+            >
+        </div>
+
+        <button type="button" id="loadIssuesButton">
+            Find Issues
+        </button>
+
+        <p id="issuesStatus" role="status">
+            Enter a public GitHub repository URL to view its issues.
+        </p>
+
+    </div>
+
+    <div class="issues-summary" id="issuesSummary" hidden>
+
+        <div>
+            <span>REPOSITORY</span>
+            <h3 id="issuesRepositoryName">-</h3>
+        </div>
+
+        <div class="issues-total-box">
+            <strong id="issuesCount">0</strong>
+            <span>Issues found</span>
+        </div>
+
+    </div>
+
+    <div class="issues-results" id="issuesResults" hidden>
+
+        <div class="issues-list-heading">
+            <div>
+                <h3>Repository Issues</h3>
+                <p>Explore reported problems and requests.</p>
+            </div>
+
+            <div class="issues-filters">
+                <button
+                    type="button"
+                    class="issue-filter active"
+                    data-issue-state="all"
+                >
+                    All
+                </button>
+
+                <button
+                    type="button"
+                    class="issue-filter"
+                    data-issue-state="open"
+                >
+                    Open
+                </button>
+
+                <button
+                    type="button"
+                    class="issue-filter"
+                    data-issue-state="closed"
+                >
+                    Closed
+                </button>
+            </div>
+        </div>
+
+        <div id="issuesList" class="issues-list"></div>
+
+    </div>
+
+    <div class="issues-note">
+        <strong>What are GitHub Issues?</strong>
+        <p>
+            Issues are reports where developers discuss bugs,
+            suggest improvements, and request new features.
+            Select an issue to read the full discussion on GitHub.
+        </p>
+    </div>
+
+</section>
+
+<!-- END GITHUB ISSUES EXPLORER -->
+
+<!-- ============================================================
+     GITHUB ACTIONS EXPLORER
+============================================================ -->
+
+<section id="actionsSection" class="actions-dashboard" hidden>
+
+    <div class="actions-hero">
+        <div>
+            <span class="actions-eyebrow">AUTOMATION & CI/CD</span>
+            <h2>GitHub Actions</h2>
+            <p>
+                Monitor automated tests, builds and deployments
+                running in your GitHub repository.
+            </p>
+        </div>
+        <div class="actions-hero-icon">⚙️</div>
+    </div>
+
+    <div class="actions-search-card">
+        <label for="actionsRepoUrl">GitHub Repository URL</label>
+
+        <div class="actions-search-row">
+            <input
+                type="url"
+                id="actionsRepoUrl"
+                placeholder="https://github.com/owner/repository"
+            >
+
+            <button type="button" id="loadActionsButton">
+                Load Workflows
+            </button>
+        </div>
+
+        <p id="actionsStatus" role="status">
+            Enter a public GitHub repository URL to monitor its workflows.
+        </p>
+    </div>
+
+    <div id="actionsOverview" class="actions-overview" hidden>
+
+        <div class="actions-repo-heading">
+            <div>
+                <span>CONNECTED REPOSITORY</span>
+                <h3 id="actionsRepositoryName">-</h3>
+            </div>
+            <span class="actions-live-indicator">● GitHub Data</span>
+        </div>
+
+        <div class="actions-stats-grid">
+
+            <div class="actions-stat-card">
+                <span>Workflows</span>
+                <strong id="actionsWorkflowCount">0</strong>
+                <small>Configured workflows</small>
+            </div>
+
+            <div class="actions-stat-card">
+                <span>Total Runs</span>
+                <strong id="actionsRunCount">0</strong>
+                <small>Runs reported by GitHub</small>
+            </div>
+
+            <div class="actions-stat-card">
+                <span>Successful</span>
+                <strong id="actionsSuccessCount">0</strong>
+                <small>Successful recent runs</small>
+            </div>
+
+            <div class="actions-stat-card">
+                <span>Failed</span>
+                <strong id="actionsFailedCount">0</strong>
+                <small>Failed recent runs</small>
+            </div>
+
+        </div>
+
+        <div class="actions-content-grid">
+
+            <div class="actions-panel">
+                <div class="actions-panel-heading">
+                    <div>
+                        <h3>Workflow Library</h3>
+                        <p>Automation configured in this repository.</p>
+                    </div>
+                    <span id="actionsWorkflowBadge">0 Workflows</span>
+                </div>
+
+                <div id="actionsWorkflowList" class="actions-workflow-list"></div>
+            </div>
+
+            <div class="actions-panel">
+                <div class="actions-panel-heading">
+                    <div>
+                        <h3>Recent Activity</h3>
+                        <p>Latest workflow executions.</p>
+                    </div>
+                    <span id="actionsRunsBadge">0 Runs</span>
+                </div>
+
+                <div class="actions-filter-row">
+                    <button type="button" class="actions-filter active"
+                        data-actions-filter="all">All</button>
+                    <button type="button" class="actions-filter"
+                        data-actions-filter="success">Success</button>
+                    <button type="button" class="actions-filter"
+                        data-actions-filter="failure">Failed</button>
+                    <button type="button" class="actions-filter"
+                        data-actions-filter="running">Running</button>
+                </div>
+
+                <div id="actionsRunList" class="actions-run-list"></div>
+            </div>
+
+        </div>
+
+        <div class="actions-note">
+            <strong>What are GitHub Actions?</strong>
+            <p>
+                GitHub Actions automatically runs tasks such as testing,
+                building and deploying code whenever repository events occur.
+                Select a workflow run to inspect its details on GitHub.
+            </p>
+        </div>
+
+    </div>
+
+</section>
+
+<!-- END GITHUB ACTIONS EXPLORER -->
 
 
 

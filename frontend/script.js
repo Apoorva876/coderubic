@@ -2111,6 +2111,411 @@ if (loadReleasesButton) {
 // END GITHUB RELEASES EXPLORER
 // ========================================
 
+// ============================================================
+// GITHUB ISSUES EXPLORER
+// ============================================================
+
+const issuesRepoUrl = document.getElementById("issuesRepoUrl");
+const loadIssuesButton = document.getElementById("loadIssuesButton");
+const issuesStatus = document.getElementById("issuesStatus");
+const issuesSummary = document.getElementById("issuesSummary");
+const issuesRepositoryName = document.getElementById("issuesRepositoryName");
+const issuesCount = document.getElementById("issuesCount");
+const issuesResults = document.getElementById("issuesResults");
+const issuesList = document.getElementById("issuesList");
+
+let currentIssuesRepositoryUrl = "";
+let currentIssueState = "all";
+
+function escapeIssueHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+
+async function loadRepositoryIssues(state = "all") {
+    const url = issuesRepoUrl.value.trim();
+
+    if (!isValidGitHubRepositoryUrl(url)) {
+        issuesStatus.textContent =
+            "Please enter a valid GitHub repository URL.";
+        return;
+    }
+
+    currentIssuesRepositoryUrl = url;
+    currentIssueState = state;
+
+    issuesStatus.textContent = "Loading repository issues...";
+    issuesSummary.hidden = true;
+    issuesResults.hidden = true;
+    loadIssuesButton.disabled = true;
+
+    try {
+        const endpoint =
+            `${API_BASE}/api/repository/issues` +
+            `?url=${encodeURIComponent(url)}` +
+            `&state=${encodeURIComponent(state)}`;
+
+        const data = await fetchJSON(endpoint);
+
+        if (!data.success) {
+            throw new Error("Unable to load repository issues.");
+        }
+
+        issuesRepositoryName.textContent = data.repository;
+        issuesCount.textContent = data.total;
+
+        renderRepositoryIssues(data.issues);
+
+        issuesSummary.hidden = false;
+        issuesResults.hidden = false;
+
+        issuesStatus.textContent =
+            `Successfully loaded ${data.total} ${state} issues.`;
+
+    } catch (error) {
+        issuesStatus.textContent =
+            error.message || "Unable to load issues. Please try again.";
+    } finally {
+        loadIssuesButton.disabled = false;
+    }
+}
+
+function renderRepositoryIssues(issues) {
+    if (!issues || issues.length === 0) {
+        issuesList.innerHTML = `
+            <div class="issues-empty">
+                <h3>No issues found</h3>
+                <p>There are no ${currentIssueState} issues to display.</p>
+            </div>
+        `;
+        return;
+    }
+
+    issuesList.innerHTML = issues.map(issue => {
+        const labels = (issue.labels || []).map(label => `
+            <span class="issue-label">${escapeIssueHTML(label)}</span>
+        `).join("");
+
+        const assignees = (issue.assignees || []).map(assignee => `
+            <span class="issue-assignee">${escapeIssueHTML(assignee)}</span>
+        `).join("");
+
+        const createdDate = issue.created_at
+            ? new Date(issue.created_at).toLocaleDateString()
+            : "Unknown date";
+
+        return `
+            <article class="issue-card">
+
+                <div class="issue-card-header">
+                    <div>
+                        <span class="issue-number">
+                            #${escapeIssueHTML(issue.number)}
+                        </span>
+
+                        <span class="issue-state ${issue.state === "open" ? "open" : "closed"}">
+                            ${escapeIssueHTML(issue.state)}
+                        </span>
+                    </div>
+
+                    <span class="issue-date">${escapeIssueHTML(createdDate)}</span>
+                </div>
+
+                <h3>${escapeIssueHTML(issue.title)}</h3>
+
+                <p class="issue-description">
+                    ${escapeIssueHTML(issue.description || "No description provided.")}
+                </p>
+
+                <div class="issue-labels">
+                    ${labels || "<span>No labels</span>"}
+                </div>
+
+                <div class="issue-card-footer">
+                    <span>By ${escapeIssueHTML(issue.author)}</span>
+                    <span>${escapeIssueHTML(issue.comments)} comments</span>
+                </div>
+
+                <div class="issue-assignees">
+                    ${assignees}
+                </div>
+
+                <a
+                    href="${escapeIssueHTML(issue.html_url)}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="issue-view-link"
+                >
+                    View discussion on GitHub →
+                </a>
+
+            </article>
+        `;
+    }).join("");
+}
+
+if (loadIssuesButton) {
+    loadIssuesButton.addEventListener("click", () => {
+        loadRepositoryIssues("all");
+    });
+}
+
+document.querySelectorAll("[data-issue-state]").forEach(button => {
+    button.addEventListener("click", () => {
+        document.querySelectorAll("[data-issue-state]").forEach(filter => {
+            filter.classList.remove("active");
+        });
+
+        button.classList.add("active");
+
+        if (currentIssuesRepositoryUrl) {
+            loadRepositoryIssues(button.dataset.issueState);
+        }
+    });
+});
+
+// ============================================================
+// END GITHUB ISSUES EXPLORER
+// ============================================================
+
+// ============================================================
+// GITHUB ACTIONS EXPLORER
+// ============================================================
+
+const actionsRepoUrl = document.getElementById("actionsRepoUrl");
+const loadActionsButton = document.getElementById("loadActionsButton");
+const actionsStatus = document.getElementById("actionsStatus");
+const actionsOverview = document.getElementById("actionsOverview");
+
+const actionsRepositoryName = document.getElementById("actionsRepositoryName");
+const actionsWorkflowCount = document.getElementById("actionsWorkflowCount");
+const actionsRunCount = document.getElementById("actionsRunCount");
+const actionsSuccessCount = document.getElementById("actionsSuccessCount");
+const actionsFailedCount = document.getElementById("actionsFailedCount");
+
+const actionsWorkflowList = document.getElementById("actionsWorkflowList");
+const actionsRunList = document.getElementById("actionsRunList");
+
+let actionsWorkflowRuns = [];
+let currentActionsFilter = "all";
+
+function escapeActionsHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+
+async function loadRepositoryActions() {
+    const url = actionsRepoUrl.value.trim();
+
+    if (!isValidGitHubRepositoryUrl(url)) {
+        actionsStatus.textContent =
+            "Please enter a valid GitHub repository URL.";
+        return;
+    }
+
+    actionsStatus.textContent = "Connecting to GitHub Actions...";
+    actionsOverview.hidden = true;
+    loadActionsButton.disabled = true;
+
+    try {
+        const endpoint =
+            `${API_BASE}/api/repository/actions?url=${encodeURIComponent(url)}`;
+
+        const data = await fetchJSON(endpoint);
+
+        if (!data.success) {
+            throw new Error("Unable to load GitHub Actions data.");
+        }
+
+        actionsWorkflowRuns = data.runs || [];
+        currentActionsFilter = "all";
+
+        document.querySelectorAll("[data-actions-filter]").forEach(button => {
+            button.classList.toggle(
+                "active",
+                button.dataset.actionsFilter === "all"
+            );
+        });
+
+        const successfulRuns = actionsWorkflowRuns.filter(
+            run => run.conclusion === "success"
+        ).length;
+
+        const failedRuns = actionsWorkflowRuns.filter(
+            run => run.conclusion === "failure"
+        ).length;
+
+        actionsRepositoryName.textContent = data.repository;
+        actionsWorkflowCount.textContent = data.total_workflows;
+        actionsRunCount.textContent = data.total_runs;
+        actionsSuccessCount.textContent = successfulRuns;
+        actionsFailedCount.textContent = failedRuns;
+
+        document.getElementById("actionsWorkflowBadge").textContent =
+            `${data.total_workflows} Workflows`;
+
+        document.getElementById("actionsRunsBadge").textContent =
+            `${actionsWorkflowRuns.length} Recent Runs`;
+
+        renderActionsWorkflows(data.workflows || []);
+        renderActionsRuns();
+
+        actionsOverview.hidden = false;
+
+        actionsStatus.textContent =
+            "GitHub Actions data loaded successfully.";
+
+    } catch (error) {
+        actionsStatus.textContent =
+            error.message || "Unable to load workflows. Please try again.";
+    } finally {
+        loadActionsButton.disabled = false;
+    }
+}
+
+function renderActionsWorkflows(workflows) {
+    if (!workflows.length) {
+        actionsWorkflowList.innerHTML = `
+            <div class="actions-empty">
+                <h4>No workflows found</h4>
+                <p>This repository has no visible GitHub Actions workflows.</p>
+            </div>
+        `;
+        return;
+    }
+
+    actionsWorkflowList.innerHTML = workflows.map(workflow => `
+        <article class="actions-workflow-card">
+            <div class="actions-workflow-icon">⚙️</div>
+
+            <div class="actions-workflow-info">
+                <h4>${escapeActionsHTML(workflow.name)}</h4>
+                <p>${escapeActionsHTML(workflow.path)}</p>
+                <span class="workflow-state">
+                    ${escapeActionsHTML(workflow.state)}
+                </span>
+            </div>
+
+            <a
+                href="${escapeActionsHTML(workflow.html_url)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="View workflow on GitHub"
+            >↗</a>
+        </article>
+    `).join("");
+}
+
+function renderActionsRuns() {
+    let filteredRuns = actionsWorkflowRuns;
+
+    if (currentActionsFilter === "success") {
+        filteredRuns = actionsWorkflowRuns.filter(
+            run => run.conclusion === "success"
+        );
+    } else if (currentActionsFilter === "failure") {
+        filteredRuns = actionsWorkflowRuns.filter(
+            run => run.conclusion === "failure"
+        );
+    } else if (currentActionsFilter === "running") {
+        filteredRuns = actionsWorkflowRuns.filter(
+            run => run.status === "in_progress" || run.status === "queued"
+        );
+    }
+
+    if (!filteredRuns.length) {
+        actionsRunList.innerHTML = `
+            <div class="actions-empty">
+                <h4>No matching runs</h4>
+                <p>There are no executions in this category.</p>
+            </div>
+        `;
+        return;
+    }
+
+    actionsRunList.innerHTML = filteredRuns.map(run => {
+        let status = run.conclusion || run.status || "unknown";
+
+        if (run.status === "in_progress") {
+            status = "running";
+        } else if (run.status === "queued") {
+            status = "queued";
+        }
+
+        const statusClass = status.toLowerCase().replace(/[^a-z0-9_-]/g, "-");
+
+        const date = run.created_at
+            ? new Date(run.created_at).toLocaleString()
+            : "Unknown date";
+
+        return `
+            <article class="actions-run-card">
+
+                <div class="actions-run-top">
+                    <span class="actions-run-status ${statusClass}">
+                        ${escapeActionsHTML(status.replace(/_/g, " "))}
+                    </span>
+
+                    <span class="actions-run-number">
+                        #${escapeActionsHTML(run.run_number)}
+                    </span>
+                </div>
+
+                <h4>${escapeActionsHTML(run.display_title || run.name)}</h4>
+
+                <div class="actions-run-meta">
+                    <span>🌿 ${escapeActionsHTML(run.branch || "Unknown branch")}</span>
+                    <span>📅 ${escapeActionsHTML(date)}</span>
+                </div>
+
+                <div class="actions-run-footer">
+                    <span>${escapeActionsHTML(run.event || "Unknown event")}</span>
+
+                    <a
+                        href="${escapeActionsHTML(run.html_url)}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        View run →
+                    </a>
+                </div>
+
+            </article>
+        `;
+    }).join("");
+}
+
+if (loadActionsButton) {
+    loadActionsButton.addEventListener("click", loadRepositoryActions);
+}
+
+document.querySelectorAll("[data-actions-filter]").forEach(button => {
+    button.addEventListener("click", () => {
+        document.querySelectorAll("[data-actions-filter]").forEach(filter => {
+            filter.classList.remove("active");
+        });
+
+        button.classList.add("active");
+        currentActionsFilter = button.dataset.actionsFilter;
+
+        renderActionsRuns();
+    });
+});
+
+// ============================================================
+// END GITHUB ACTIONS EXPLORER
+// ============================================================
+
 // ========================================
 // PULL REQUEST REVIEW DASHBOARD
 // ========================================
@@ -2594,7 +2999,12 @@ const navigationTargets = {
     "commits": "#commitSection",
     "branches": "#branchSection",
     "contributors": "#contributorsSection",
-"releases": "#releasesSection"
+    "releases": "#releasesSection",
+"issues": "#issuesSection",
+"actions": "#actionsSection"
+
+     
+
 };
 
 // Sidebar toggle
@@ -2732,6 +3142,46 @@ document.querySelectorAll(".sidebar-nav .nav-item").forEach(item => {
 
             return;
         }
+        // Issues Explorer
+if (page === "issues") {
+    const issuesSection =
+        document.getElementById("issuesSection");
+
+    if (issuesSection) {
+        issuesSection.hidden = false;
+
+        issuesSection.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+    }
+
+    if (appShell && window.innerWidth <= 768) {
+        appShell.classList.remove("mobile-sidebar-open");
+    }
+
+    return;
+}
+        // GitHub Actions Explorer
+if (page === "actions") {
+    const actionsSection =
+        document.getElementById("actionsSection");
+
+    if (actionsSection) {
+        actionsSection.hidden = false;
+
+        actionsSection.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+    }
+
+    if (appShell && window.innerWidth <= 768) {
+        appShell.classList.remove("mobile-sidebar-open");
+    }
+
+    return;
+}
         const targetSelector = navigationTargets[page];
 
         if (!targetSelector) {
