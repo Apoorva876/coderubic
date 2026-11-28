@@ -1959,7 +1959,8 @@ const navigationTargets = {
     architecture: "#architectureResults",
     "ai-review": "#qualitySection",
     "pull-requests": "#prSection",
-    "review-history": "#reviewHistorySection"
+    "review-history": "#reviewHistorySection",
+    "commits": "#commitSection"
 };
 
 // Sidebar toggle
@@ -2008,6 +2009,26 @@ document.querySelectorAll(".sidebar-nav .nav-item").forEach(item => {
         // Pull Requests
         if (page === "pull-requests") {
             preparePullRequestDashboard();
+
+            if (appShell && window.innerWidth <= 768) {
+                appShell.classList.remove("mobile-sidebar-open");
+            }
+
+            return;
+        }
+                // Commit History
+        if (page === "commits") {
+            const commitSection =
+                document.getElementById("commitSection");
+
+            if (commitSection) {
+                commitSection.hidden = false;
+
+                commitSection.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+            }
 
             if (appShell && window.innerWidth <= 768) {
                 appShell.classList.remove("mobile-sidebar-open");
