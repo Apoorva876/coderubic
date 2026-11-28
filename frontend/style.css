@@ -1,10 +1,10 @@
 
-/* =========================================
-   CODERUBRIC - COMPLETE STYLESHEET
-   Dark Developer Dashboard Theme
-========================================= */
+/* =====================================================
+   CODERUBRIC - PREMIUM DEVELOPER DASHBOARD
+   Dark Navy + Blue + Violet
+===================================================== */
 
-/* 1. Global reset */
+/* 1. GLOBAL SETTINGS */
 
 * {
     margin: 0;
@@ -13,16 +13,29 @@
 }
 
 :root {
-    --background: #0f172a;
-    --surface: #1e293b;
-    --surface-light: #273449;
-    --border: #334155;
+    --background: #0b1120;
+    --sidebar: #111a2c;
+    --surface: #151f32;
+    --surface-light: #1d2a40;
+    --surface-hover: #24344e;
+
+    --border: #293750;
+
     --primary: #3b82f6;
     --primary-hover: #2563eb;
-    --text: #f8fafc;
+    --secondary: #8b5cf6;
+
+    --text: #f1f5f9;
     --text-secondary: #94a3b8;
+    --muted: #64748b;
+
     --success: #22c55e;
     --danger: #ef4444;
+    --warning: #f59e0b;
+
+    --sidebar-width: 255px;
+
+    --radius: 12px;
 }
 
 html {
@@ -33,46 +46,55 @@ body {
     min-height: 100vh;
     background: var(--background);
     color: var(--text);
-    font-family: Arial, Helvetica, sans-serif;
+
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
     font-size: 14px;
     line-height: 1.6;
 }
 
-/* 2. Header */
+button,
+input {
+    font-family: inherit;
+}
 
-header {
-    width: 100%;
-    min-height: 65px;
-    padding: 15px 5%;
+button {
+    cursor: pointer;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+/* 2. APPLICATION LAYOUT */
+
+.app-shell {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #111827;
-    border-bottom: 1px solid var(--border);
+    min-height: 100vh;
+    width: 100%;
 }
 
-header h1,
-.logo {
-    color: #60a5fa;
-    font-size: 22px;
-    font-weight: 700;
-}
+.app-main {
+    flex: 1;
+    min-width: 0;
+    margin-left: var(--sidebar-width);
 
-header p {
-    color: var(--text-secondary);
-    font-size: 12px;
-}
+    display: flex;
+    flex-direction: column;
 
-/* 3. Main content */
+    transition: margin-left 0.3s ease;
+}
 
 main {
-    width: 90%;
-    max-width: 1150px;
-    margin: 45px auto;
+    width: 100%;
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: 35px 42px;
+    flex: 1;
 }
 
 section {
-    margin-bottom: 28px;
+    margin-bottom: 30px;
+    min-width: 0;
 }
 
 h1, h2, h3, h4 {
@@ -80,196 +102,933 @@ h1, h2, h3, h4 {
     line-height: 1.4;
 }
 
+h1 {
+    font-size: 31px;
+    font-weight: 750;
+    letter-spacing: -0.8px;
+}
+
 h2 {
-    font-size: 25px;
-    margin-bottom: 10px;
+    font-size: 22px;
+    font-weight: 700;
 }
 
 h3 {
-    font-size: 18px;
-    margin-bottom: 12px;
+    font-size: 16px;
+    font-weight: 650;
 }
 
 p {
     color: var(--text-secondary);
 }
 
-[hidden] {
-    display: none !important;
+/* 3. SIDEBAR */
+
+.sidebar {
+    width: var(--sidebar-width);
+    height: 100vh;
+
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100;
+
+    display: flex;
+    flex-direction: column;
+
+    padding: 25px 17px;
+
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+
+    transition: width 0.3s ease, transform 0.3s ease;
 }
 
-/* 4. Repository introduction */
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 0 7px;
+    margin-bottom: 42px;
+}
+
+.brand-icon {
+    width: 40px;
+    height: 40px;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 12px;
+
+    background: linear-gradient(
+        135deg,
+        #3b82f6,
+        #8b5cf6
+    );
+
+    color: white;
+    font-size: 23px;
+    font-weight: 800;
+
+    box-shadow: 0 5px 20px rgba(59, 130, 246, 0.25);
+}
+
+.brand-details h2 {
+    font-size: 19px;
+    letter-spacing: -0.5px;
+}
+
+.brand-details span {
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.sidebar-label {
+    padding: 0 10px;
+    margin-bottom: 12px;
+
+    color: #64748b;
+
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 1.5px;
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.nav-item {
+    width: 100%;
+    min-height: 43px;
+
+    display: flex;
+    align-items: center;
+    gap: 13px;
+
+    padding: 10px 13px;
+
+    border: 1px solid transparent;
+    border-radius: 8px;
+
+    background: transparent;
+    color: #9eabc0;
+
+    font-size: 13px;
+    font-weight: 550;
+    text-align: left;
+
+    transition: all 0.2s ease;
+}
+
+.nav-icon {
+    width: 20px;
+    font-size: 18px;
+    text-align: center;
+}
+
+.nav-item:hover {
+    background: var(--surface-light);
+    color: white;
+}
+
+.nav-item.active {
+    background: rgba(59, 130, 246, 0.15);
+    color: #60a5fa;
+
+    border-color: rgba(59, 130, 246, 0.2);
+}
+
+.sidebar-bottom {
+    margin-top: auto;
+}
+
+.sidebar-footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    margin-top: 25px;
+    padding: 16px 8px;
+
+    border-top: 1px solid var(--border);
+}
+
+.brand-icon.small {
+    width: 32px;
+    height: 32px;
+    font-size: 17px;
+}
+
+.sidebar-footer strong,
+.sidebar-footer span {
+    display: block;
+}
+
+.sidebar-footer strong {
+    font-size: 12px;
+}
+
+.sidebar-footer span {
+    color: var(--text-secondary);
+    font-size: 10px;
+}
+
+/* 4. TOP NAVIGATION */
+
+.topbar {
+    height: 68px;
+    width: 100%;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 0 42px;
+
+    background: rgba(17, 26, 44, 0.85);
+    border-bottom: 1px solid var(--border);
+
+    position: sticky;
+    top: 0;
+    z-index: 50;
+
+    backdrop-filter: blur(12px);
+}
+
+.topbar-title {
+    color: #cbd5e1;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.system-indicator {
+    width: 8px;
+    height: 8px;
+
+    display: inline-block;
+
+    border-radius: 50%;
+    background: var(--success);
+
+    box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+}
+
+.sidebar-toggle {
+    display: none;
+
+    background: transparent;
+    color: white;
+    border: none;
+
+    font-size: 22px;
+}
+
+/* 5. HERO SECTION */
 
 .hero {
-    margin-bottom: 28px;
+    margin-bottom: 32px;
+    animation: fadeUp 0.5s ease;
 }
 
-.hero h2 {
-    font-size: 28px;
-    font-weight: 700;
+.hero-label {
+    display: inline-block;
+
+    padding: 6px 11px;
+    margin-bottom: 13px;
+
+    color: #93c5fd;
+    background: rgba(59, 130, 246, 0.12);
+
+    border: 1px solid rgba(59, 130, 246, 0.2);
+    border-radius: 20px;
+
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 1px;
+}
+
+.hero h1 {
+    background: linear-gradient(
+        90deg,
+        #f8fafc,
+        #93c5fd,
+        #c4b5fd
+    );
+
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
 }
 
 .hero p {
+    max-width: 650px;
+    margin-top: 10px;
     font-size: 14px;
-    margin-top: 8px;
 }
 
-/* 5. Repository URL form */
+/* 6. SECTION HEADINGS */
+
+.section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+
+    margin-bottom: 18px;
+}
+
+.section-heading p {
+    margin-top: 5px;
+    font-size: 12px;
+}
+
+.connection-badge,
+.ai-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 7px 12px;
+
+    border-radius: 20px;
+
+    background: rgba(34, 197, 94, 0.1);
+    border: 1px solid rgba(34, 197, 94, 0.2);
+
+    color: #4ade80;
+    font-size: 11px;
+    font-weight: 600;
+
+    white-space: nowrap;
+}
+
+.ai-badge {
+    color: #c4b5fd;
+    background: rgba(139, 92, 246, 0.12);
+    border-color: rgba(139, 92, 246, 0.25);
+}
+
+/* 7. REPOSITORY CONNECTION */
+
+.repository-connect {
+    padding: 24px;
+
+    background: linear-gradient(
+        135deg,
+        #17243a,
+        #151f32
+    );
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.12);
+}
+
+.repository-input {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    margin-top: 18px;
+}
 
 #repoUrl {
-    width: 100%;
+    flex: 1;
     min-width: 0;
-    padding: 13px 15px;
-    margin: 12px 0;
 
-    background: var(--surface);
-    color: var(--text);
+    padding: 13px 16px;
 
-    border: 1px solid #475569;
-    border-radius: 7px;
+    background: #0c1424;
+    color: white;
+
+    border: 1px solid #34445e;
+    border-radius: 8px;
+
     outline: none;
+    font-size: 13px;
 
-    font-size: 14px;
+    transition: border 0.2s ease, box-shadow 0.2s ease;
 }
 
 #repoUrl:focus {
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
-}
 
-input {
-    font-family: inherit;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
 }
 
 input::placeholder {
     color: #64748b;
 }
 
-/* 6. Buttons */
+button:not(.nav-item):not(.sidebar-toggle):not(.tree-file) {
+    transition:
+        background 0.2s ease,
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
 
-button {
-    padding: 11px 20px;
-    border: 1px solid var(--primary);
-    border-radius: 7px;
+.repository-input button,
+#continuePR {
+    padding: 12px 19px;
 
-    background: var(--primary);
+    background: linear-gradient(
+        135deg,
+        #3b82f6,
+        #6366f1
+    );
+
     color: white;
 
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 600;
+    border: none;
+    border-radius: 8px;
 
-    cursor: pointer;
-    transition: background 0.2s ease, transform 0.2s ease;
+    font-size: 12px;
+    font-weight: 700;
 }
 
-button:hover {
-    background: var(--primary-hover);
+.repository-input button:hover,
+#continuePR:hover {
+    box-shadow: 0 5px 18px rgba(59, 130, 246, 0.3);
+    transform: translateY(-2px);
 }
-
-button:active {
-    transform: scale(0.98);
-}
-
-button:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-/* 7. Status message */
 
 #status,
-#treeStatus {
+#treeStatus,
+#architectureStatus {
     margin-top: 12px;
-    color: var(--text-secondary);
-    font-size: 13px;
+    font-size: 12px;
     overflow-wrap: anywhere;
 }
 
-/* 8. Repository information panel */
+/* 8. REPOSITORY INFORMATION */
 
 #repositoryPanel {
-    width: 100%;
-    margin-top: 25px;
+    margin-top: 30px;
+    animation: fadeUp 0.45s ease;
 }
 
-#repositoryPanel > div,
-.repo-card,
 .repository-card {
-    padding: 22px;
+    padding: 23px;
+
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--radius);
+}
+
+.repository-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
 }
 
 #repoName {
-    color: #60a5fa;
+    color: #93c5fd;
     font-size: 21px;
-    margin-bottom: 10px;
 }
 
 #repoDescription {
-    margin-bottom: 15px;
-    color: var(--text-secondary);
-}
-
-#repoOwner,
-#repoLanguage,
-#repoBranch,
-#repoStars {
-    margin: 7px 0;
-    color: #cbd5e1;
+    margin-top: 5px;
 }
 
 #repoLink {
-    display: inline-block;
-    margin-top: 12px;
     color: #60a5fa;
     text-decoration: none;
+    font-size: 12px;
+    white-space: nowrap;
 }
 
 #repoLink:hover {
     text-decoration: underline;
 }
 
-/* 9. Analysis options */
+.repository-details {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+
+    margin-top: 22px;
+    padding-top: 19px;
+
+    border-top: 1px solid var(--border);
+}
+
+.repository-details div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.repository-details span {
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.repository-details strong {
+    color: #e2e8f0;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+/* 9. ANALYSIS OPTIONS */
+
+.analysis-section {
+    margin-top: 30px;
+}
 
 .analysis-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 15px;
-    margin-top: 15px;
+    gap: 16px;
 }
 
 .analysis-options button {
-    min-height: 65px;
-    padding: 15px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+
+    padding: 20px;
+
+    text-align: left;
+
     background: var(--surface);
-    border: 1px solid var(--primary);
-    border-radius: 8px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+
     color: var(--text);
 }
 
 .analysis-options button:hover {
-    background: #1d4ed8;
+    background: var(--surface-light);
+    border-color: #3b82f6;
+    transform: translateY(-3px);
 }
 
-/* 10. Pull request section */
+.analysis-options button strong,
+.analysis-options button small {
+    display: block;
+}
 
-#prSection {
-    margin-top: 20px;
-    padding: 22px;
+.analysis-options button strong {
+    font-size: 13px;
+}
+
+.analysis-options button small {
+    margin-top: 4px;
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.analysis-icon {
+    width: 40px;
+    height: 40px;
+
+    display: grid;
+    place-items: center;
+
+    flex-shrink: 0;
+
+    border-radius: 10px;
+
+    background: rgba(59, 130, 246, 0.14);
+    color: #60a5fa;
+
+    font-size: 22px;
+}
+
+.analysis-arrow {
+    margin-left: auto;
+    color: #60a5fa;
+    font-size: 18px;
+}
+
+/* 10. REPOSITORY EXPLORER */
+
+#treeExplorer {
+    margin-top: 32px;
+    animation: fadeUp 0.4s ease;
+}
+
+.tree-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 180px));
+    gap: 14px;
+
+    margin: 20px 0;
+}
+
+.tree-stat {
+    padding: 18px;
+
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 10px;
 }
 
+.tree-stat span {
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.tree-stat h3 {
+    margin-top: 5px;
+    color: #60a5fa;
+    font-size: 26px;
+}
+
+.folder-panel {
+    padding: 22px;
+
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+}
+
+#treeContainer {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.tree-folder {
+    margin: 5px 0;
+}
+
+.tree-folder summary {
+    padding: 7px 10px;
+
+    border-radius: 6px;
+    color: #cbd5e1;
+
+    font-weight: 600;
+    cursor: pointer;
+    list-style-position: inside;
+}
+
+.tree-folder summary:hover {
+    background: var(--surface-light);
+    color: #60a5fa;
+}
+
+.tree-children {
+    margin-left: 17px;
+    padding-left: 12px;
+    border-left: 1px solid var(--border);
+}
+
+#treeContainer .tree-file {
+    display: block;
+    max-width: 100%;
+
+    margin: 3px 0;
+    padding: 7px 12px;
+
+    background: transparent;
+    color: #cbd5e1;
+
+    border: none;
+    border-radius: 6px;
+
+    font-size: 12px;
+    text-align: left;
+}
+
+#treeContainer .tree-file:hover {
+    background: var(--surface-hover);
+    color: #60a5fa;
+}
+
+/* 11. FILE VIEWER */
+
+.file-viewer {
+    width: 100%;
+    margin-top: 24px;
+
+    overflow: hidden;
+
+    background: #0c1424;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.file-viewer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+
+    padding: 17px 20px;
+
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.file-viewer-header h3 {
+    color: #93c5fd;
+}
+
+.file-viewer-header p {
+    margin-top: 4px;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+#fileSize {
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.file-viewer pre {
+    max-height: 600px;
+    padding: 22px;
+    overflow: auto;
+
+    color: #e2e8f0;
+
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.8;
+
+    white-space: pre;
+}
+
+/* 12. ARCHITECTURE ANALYSIS */
+
+#architectureResults {
+    margin-top: 32px;
+    animation: fadeUp 0.45s ease;
+}
+
+.architecture-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.architecture-card {
+    min-width: 0;
+
+    padding: 21px;
+    margin-bottom: 16px;
+
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+
+    transition: border-color 0.2s ease;
+}
+
+.architecture-card:hover {
+    border-color: #475c7d;
+}
+
+.architecture-card h3 {
+    margin-bottom: 14px;
+    color: #93c5fd;
+    font-size: 14px;
+}
+
+.architecture-item {
+    display: inline-block;
+
+    padding: 7px 11px;
+    margin: 4px;
+
+    background: #263650;
+    border: 1px solid #364b6b;
+    border-radius: 6px;
+
+    color: #dbeafe;
+    font-size: 11px;
+}
+
+.architecture-empty {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.api-route,
+.architecture-detail {
+    padding: 12px;
+    margin: 8px 0;
+
+    background: #101a2c;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    overflow-wrap: anywhere;
+}
+
+.api-route {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.api-method {
+    color: #4ade80;
+    font-weight: 700;
+    min-width: 50px;
+}
+
+.api-path {
+    color: #cbd5e1;
+    font-family: Consolas, monospace;
+    font-size: 11px;
+}
+
+.architecture-detail h4 {
+    margin-bottom: 5px;
+    color: #93c5fd;
+}
+
+.architecture-detail p {
+    font-size: 12px;
+}
+
+/* Architecture diagram */
+
+#architectureDiagram {
+    width: 100%;
+    min-height: 250px;
+
+    padding: 18px;
+
+    background: #0c1424;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+
+    overflow-x: auto;
+}
+
+#architectureDiagram svg {
+    display: block;
+    width: 100%;
+    min-width: 500px;
+    height: auto;
+}
+
+.architecture-node-text {
+    fill: #f8fafc;
+    font-size: 14px;
+    text-anchor: middle;
+}
+
+.architecture-connection {
+    stroke: #64748b;
+    stroke-width: 2;
+    fill: none;
+}
+
+/* 13. GEMINI AI REPORT */
+
+#aiAnalysisResults {
+    margin-top: 32px;
+    animation: fadeUp 0.5s ease;
+}
+
+.ai-analysis-content {
+    width: 100%;
+    padding: 27px;
+
+    background: linear-gradient(
+        145deg,
+        #151f32,
+        #101a2b
+    );
+
+    border: 1px solid #35435d;
+    border-radius: 12px;
+
+    color: #dbe4f0;
+
+    overflow-wrap: anywhere;
+}
+
+#aiAnalysisStatus {
+    margin: 12px 0;
+    color: #4ade80;
+    font-size: 12px;
+}
+
+#aiAnalysisFiles {
+    margin: 10px 0;
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.ai-section-heading {
+    margin: 28px 0 13px;
+    padding-bottom: 10px;
+
+    border-bottom: 1px solid var(--border);
+
+    color: #93c5fd;
+    font-size: 18px;
+}
+
+.ai-report-paragraph {
+    margin: 12px 0;
+    color: #cbd5e1;
+    line-height: 1.9;
+    font-size: 13px;
+}
+
+.ai-report-list {
+    padding-left: 25px;
+    color: #cbd5e1;
+    line-height: 1.9;
+    font-size: 13px;
+}
+
+.ai-report-list li {
+    margin-bottom: 9px;
+}
+
+/* 14. PULL REQUESTS */
+
+#prSection {
+    margin-top: 30px;
+    animation: fadeUp 0.4s ease;
+}
+
+.pr-card {
+    max-width: 650px;
+    padding: 25px;
+
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+}
+
+.pr-card label {
+    display: block;
+    margin-bottom: 8px;
+    color: #cbd5e1;
+    font-size: 12px;
+}
+
 #prNumber {
+    display: block;
     width: 100%;
     padding: 12px;
-    margin: 12px 0;
 
-    background: #0f172a;
+    margin-bottom: 14px;
+
+    background: #0c1424;
     color: white;
 
     border: 1px solid var(--border);
@@ -281,271 +1040,185 @@ button:disabled {
     border-color: var(--primary);
 }
 
-/* =========================================
-   11. REPOSITORY EXPLORER
-========================================= */
+/* 15. FOOTER */
 
-#treeExplorer {
-    width: 100%;
-    margin-top: 30px;
-    color: var(--text);
+.app-footer {
+    padding: 20px 42px;
+    border-top: 1px solid var(--border);
+    text-align: center;
 }
 
-#treeExplorer h2 {
-    font-size: 22px;
-    margin-bottom: 15px;
+.app-footer p {
+    color: var(--muted);
+    font-size: 11px;
 }
 
-/* Repository statistics */
+/* 16. ANIMATIONS */
 
-.tree-summary {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 160px));
-    gap: 15px;
-    margin: 18px 0;
+@keyframes fadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
-.tree-stat {
-    padding: 17px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 9px;
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
 }
 
-.tree-stat h3 {
-    margin: 0;
-    color: #60a5fa;
-    font-size: 25px;
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
 }
 
-.tree-stat p {
-    margin-top: 5px;
-    font-size: 13px;
+/* 17. COLLAPSED SIDEBAR */
+
+.app-shell.sidebar-collapsed .sidebar {
+    width: 76px;
 }
 
-/* Explorer layout */
-
-.tree-layout {
-    display: block;
-    width: 100%;
+.app-shell.sidebar-collapsed .app-main {
+    margin-left: 76px;
 }
 
-.folder-panel {
-    width: 100%;
-    padding: 20px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
+.app-shell.sidebar-collapsed .brand-details,
+.app-shell.sidebar-collapsed .sidebar-label,
+.app-shell.sidebar-collapsed .nav-text,
+.app-shell.sidebar-collapsed .sidebar-footer > div:last-child {
+    display: none;
 }
 
-.folder-panel h3 {
-    margin-bottom: 15px;
-    font-size: 17px;
+.app-shell.sidebar-collapsed .sidebar-brand {
+    justify-content: center;
+    padding: 0;
 }
 
-/* Tree container */
-
-#treeContainer {
-    display: block;
-    width: 100%;
-    overflow-x: auto;
+.app-shell.sidebar-collapsed .nav-item {
+    justify-content: center;
+    padding: 10px 5px;
 }
 
-/* Folder rows */
-
-.tree-folder {
-    display: block;
-    margin: 5px 0;
+.app-shell.sidebar-collapsed .nav-icon {
+    font-size: 20px;
 }
 
-.tree-folder summary {
-    padding: 7px 10px;
-    color: #e2e8f0;
-    font-weight: 600;
-    cursor: pointer;
-    border-radius: 6px;
-    list-style-position: inside;
-}
+/* 18. TABLET RESPONSIVENESS */
 
-.tree-folder summary:hover {
-    background: var(--surface-light);
-    color: #60a5fa;
-}
+@media (max-width: 1000px) {
 
-.tree-children {
-    display: block;
-    margin-left: 17px;
-    padding-left: 12px;
-    border-left: 1px solid #475569;
-}
-
-/* File buttons */
-
-#treeContainer .tree-file {
-    display: block;
-    width: auto;
-    max-width: 100%;
-
-    margin: 3px 0;
-    padding: 7px 12px;
-
-    background: transparent;
-    color: #cbd5e1;
-
-    border: none;
-    border-radius: 6px;
-    box-shadow: none;
-
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 400;
-    text-align: left;
-
-    cursor: pointer;
-}
-
-#treeContainer .tree-file:hover {
-    background: var(--surface-light);
-    color: #60a5fa;
-}
-
-#treeContainer .tree-file:disabled {
-    opacity: 0.5;
-    cursor: wait;
-}
-
-/* =========================================
-   12. FILE VIEWER
-========================================= */
-
-.file-viewer {
-    display: block;
-    width: 100%;
-    margin-top: 25px;
-    overflow: hidden;
-
-    background: #111827;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-}
-
-.file-viewer[hidden] {
-    display: none !important;
-}
-
-/* File header */
-
-.file-viewer-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 15px;
-
-    padding: 17px 20px;
-
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-}
-
-.file-viewer-header h3 {
-    margin: 0;
-    color: #60a5fa;
-    font-size: 16px;
-}
-
-.file-viewer-header p {
-    margin-top: 5px;
-    color: var(--text-secondary);
-    font-size: 12px;
-    overflow-wrap: anywhere;
-}
-
-#fileSize {
-    color: #94a3b8;
-    font-size: 12px;
-    white-space: nowrap;
-}
-
-/* Source code area */
-
-.file-viewer pre {
-    width: 100%;
-    max-height: 600px;
-    margin: 0;
-    padding: 22px;
-
-    overflow: auto;
-
-    background: #0b1220;
-    color: #e2e8f0;
-
-    font-family: Consolas, "Courier New", monospace;
-    font-size: 13px;
-    line-height: 1.7;
-
-    white-space: pre;
-}
-
-.file-viewer code {
-    font-family: inherit;
-}
-
-/* =========================================
-   13. Scrollbars
-========================================= */
-
-* {
-    scrollbar-width: thin;
-    scrollbar-color: #475569 #111827;
-}
-
-::-webkit-scrollbar {
-    width: 9px;
-    height: 9px;
-}
-
-::-webkit-scrollbar-track {
-    background: #111827;
-}
-
-::-webkit-scrollbar-thumb {
-    background: #475569;
-    border-radius: 10px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-    background: #64748b;
-}
-
-/* =========================================
-   14. Responsive design
-========================================= */
-
-@media (max-width: 768px) {
-
-    header {
-        padding: 14px 5%;
+    :root {
+        --sidebar-width: 220px;
     }
 
     main {
-        width: 92%;
-        margin: 28px auto;
+        padding: 30px 25px;
     }
 
-    .hero h2 {
-        font-size: 23px;
+    .topbar {
+        padding: 0 25px;
     }
 
-    .analysis-options {
+    .repository-details {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* 19. MOBILE RESPONSIVENESS */
+
+@media (max-width: 700px) {
+
+    .sidebar {
+        width: 255px;
+        transform: translateX(-100%);
+        box-shadow: 10px 0 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .app-shell.mobile-sidebar-open .sidebar {
+        transform: translateX(0);
+    }
+
+    .app-main,
+    .app-shell.sidebar-collapsed .app-main {
+        margin-left: 0;
+    }
+
+    .app-shell.sidebar-collapsed .sidebar {
+        width: 255px;
+    }
+
+    .app-shell.sidebar-collapsed .brand-details,
+    .app-shell.sidebar-collapsed .sidebar-label,
+    .app-shell.sidebar-collapsed .nav-text,
+    .app-shell.sidebar-collapsed .sidebar-footer > div:last-child {
+        display: block;
+    }
+
+    .app-shell.sidebar-collapsed .nav-item {
+        justify-content: flex-start;
+        padding: 10px 13px;
+    }
+
+    .sidebar-toggle {
+        display: block;
+    }
+
+    .topbar {
+        height: 60px;
+        padding: 0 18px;
+    }
+
+    main {
+        padding: 25px 17px;
+    }
+
+    .hero h1 {
+        font-size: 25px;
+    }
+
+    .section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .repository-input {
+        flex-direction: column;
+    }
+
+    .repository-input button {
+        width: 100%;
+    }
+
+    .analysis-options,
+    .architecture-grid {
         grid-template-columns: 1fr;
+    }
+
+    .repository-details {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .repository-card-header {
+        flex-direction: column;
     }
 
     .tree-summary {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .folder-panel {
-        padding: 13px;
     }
 
     .file-viewer-header {
@@ -553,135 +1226,38 @@ button:disabled {
         flex-direction: column;
     }
 
-    .file-viewer pre {
-        font-size: 12px;
+    .app-footer {
+        padding: 18px;
     }
+
 }
 
-@media (max-width: 420px) {
+/* 20. SMALL MOBILE DEVICES */
+
+@media (max-width: 400px) {
 
     main {
-        width: 94%;
+        padding: 20px 12px;
     }
 
-    h2 {
-        font-size: 21px;
+    .hero h1 {
+        font-size: 22px;
     }
 
-    .tree-stat {
-        padding: 12px;
+    .repository-connect,
+    .repository-card,
+    .folder-panel,
+    .architecture-card,
+    .ai-analysis-content {
+        padding: 16px;
     }
 
-    .tree-stat h3 {
-        font-size: 21px;
+    .repository-details {
+        grid-template-columns: 1fr 1fr;
     }
-}
 
-/* ===== ARCHITECTURE ANALYSIS ===== */
-
-#architectureResults {
-    margin-top: 30px;
-}
-
-.architecture-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 15px;
-    margin: 20px 0;
-}
-
-.architecture-card {
-    padding: 20px;
-    margin-bottom: 15px;
-    background: #1e293b;
-    border: 1px solid #334155;
-    border-radius: 10px;
-    min-width: 0;
-}
-
-.architecture-card h3 {
-    color: #60a5fa;
-    font-size: 16px;
-    margin-bottom: 15px;
-}
-
-.architecture-item {
-    display: inline-block;
-    padding: 7px 12px;
-    margin: 4px;
-    background: #334155;
-    border: 1px solid #475569;
-    border-radius: 6px;
-    color: #e2e8f0;
-    font-size: 12px;
-}
-
-.architecture-empty {
-    color: #94a3b8;
-    font-size: 13px;
-}
-
-.api-route {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    padding: 10px;
-    margin: 7px 0;
-    background: #0f172a;
-    border-radius: 6px;
-    overflow-wrap: anywhere;
-}
-
-.api-method {
-    color: #4ade80;
-    font-weight: bold;
-    min-width: 55px;
-}
-
-.api-path {
-    color: #cbd5e1;
-    font-family: Consolas, monospace;
-    font-size: 12px;
-}
-
-@media (max-width: 650px) {
-    .architecture-grid {
-        grid-template-columns: 1fr;
+    .topbar-right {
+        font-size: 10px;
     }
-}
-/* ===== ARCHITECTURE DIAGRAM ===== */
 
-#architectureDiagram {
-    width: 100%;
-    min-height: 250px;
-    padding: 20px;
-    background: #0f172a;
-    border: 1px solid #334155;
-    border-radius: 8px;
-    overflow-x: auto;
-}
-
-#architectureDiagram svg {
-    display: block;
-    width: 100%;
-    min-width: 500px;
-    height: auto;
-}
-
-.architecture-node {
-    fill: #1e293b;
-    stroke: #60a5fa;
-    stroke-width: 2;
-}
-
-.architecture-node-text {
-    fill: #f8fafc;
-    font-size: 14px;
-    text-anchor: middle;
-}
-
-.architecture-connection {
-    stroke: #94a3b8;
-    stroke-width: 2;
-    fill: none;
 }

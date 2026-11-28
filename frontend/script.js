@@ -22,6 +22,11 @@ const fileContent = document.getElementById("fileContent");
 // Architecture Analysis elements
 const architectureResults = document.getElementById("architectureResults");
 const architectureStatus = document.getElementById("architectureStatus");
+// Gemini AI Analysis elements
+const aiAnalysisResults = document.getElementById("aiAnalysisResults");
+const aiAnalysisStatus = document.getElementById("aiAnalysisStatus");
+const aiAnalysisContent = document.getElementById("aiAnalysisContent");
+const aiAnalysisFiles = document.getElementById("aiAnalysisFiles");
 // Render technology lists safely
 function renderArchitectureList(elementId, items) {
     const container = document.getElementById(elementId);
@@ -281,6 +286,122 @@ async function loadArchitecture() {
             "Architecture analysis failed: " + error.message;
     }
 }
+// Load Gemini AI repository analysis
+// Organize Gemini's Markdown report into readable sections
+function renderAIAnalysis(report) {
+
+    aiAnalysisContent.replaceChildren();
+
+    const lines = report.split("\n");
+
+    let currentList = null;
+
+    lines.forEach(line => {
+
+        const trimmed = line.trim();
+
+        if (!trimmed) {
+            currentList = null;
+            return;
+        }
+
+        // Detect section headings
+        const headingMatch = trimmed.match(
+            /^(?:#{1,6}\s+|\d+\.\s+)(.+)$/
+        );
+
+        if (headingMatch) {
+
+            currentList = null;
+
+            const heading = document.createElement("h3");
+            heading.className = "ai-section-heading";
+            heading.textContent = headingMatch[1];
+
+            aiAnalysisContent.appendChild(heading);
+            return;
+        }
+
+        // Detect bullet points
+        if (/^[-*•]\s+/.test(trimmed)) {
+
+            if (!currentList || currentList.tagName !== "UL") {
+                currentList = document.createElement("ul");
+                currentList.className = "ai-report-list";
+                aiAnalysisContent.appendChild(currentList);
+            }
+
+            const item = document.createElement("li");
+            item.textContent = trimmed.replace(/^[-*•]\s+/, "");
+
+            currentList.appendChild(item);
+            return;
+        }
+
+        // Normal paragraph
+        currentList = null;
+
+        const paragraph = document.createElement("p");
+        paragraph.className = "ai-report-paragraph";
+        paragraph.textContent = trimmed;
+
+        aiAnalysisContent.appendChild(paragraph);
+
+    });
+}
+async function loadAIAnalysis() {
+
+    aiAnalysisResults.hidden = false;
+
+    aiAnalysisStatus.textContent =
+        "Gemini is analyzing the actual repository source code. Please wait...";
+
+    aiAnalysisContent.textContent = "";
+    aiAnalysisFiles.textContent = "";
+
+    try {
+
+        const response = await fetch(
+            `http://127.0.0.1:8000/api/repository/ai-analysis?url=${encodeURIComponent(currentRepository.url)}`
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                data.detail || "Gemini AI analysis failed."
+            );
+        }
+
+        if (!data.ai_analysis) {
+            throw new Error("Gemini returned an empty analysis.");
+        }
+
+        // Display AI-generated report safely
+        renderAIAnalysis(data.ai_analysis);
+
+        const inspectedCount =
+            data.inspected_file_count ??
+            (Array.isArray(data.inspected_files)
+                ? data.inspected_files.length
+                : 0);
+
+        aiAnalysisStatus.textContent =
+            "AI repository analysis completed successfully!";
+
+        aiAnalysisFiles.textContent =
+            "Source files inspected: " + inspectedCount;
+
+    } catch (error) {
+
+        aiAnalysisStatus.textContent =
+            "AI analysis failed: " + error.message;
+
+        aiAnalysisContent.textContent =
+            "Please check the backend server and Gemini API configuration.";
+
+    }
+}
 // Connect GitHub repository
 button.addEventListener("click", async () => {
     const url = input.value.trim();
@@ -335,6 +456,10 @@ button.addEventListener("click", async () => {
 
         fileViewer.hidden = true;
         architectureResults.hidden = true;
+        aiAnalysisResults.hidden = true;
+        aiAnalysisContent.textContent = "";
+        aiAnalysisStatus.textContent = "";
+        aiAnalysisFiles.textContent = "";
         fileContent.textContent = "Click a file to view its source code.";
 
         panel.hidden = false;
@@ -477,6 +602,7 @@ repositoryButton.addEventListener("click", async () => {
 
         renderTree(root, treeContainer);
         await loadArchitecture();
+        await loadAIAnalysis();
 
         treeStatus.textContent = data.truncated
             ? "Warning: GitHub returned a truncated repository tree."
@@ -600,3 +726,80 @@ document.getElementById("continuePR")
             " selected for " + currentRepository.full_name +
             ". PR analysis will be implemented next.";
     });
+
+// ========================================
+//
+ // ========================================
+ // CODERUBRIC SIDEBAR NAVIGATION
+ // ========================================
+
+const appShell = document.querySelector(".app-shell");
+const sidebarToggle = document.getElementById("sidebarToggle");
+
+const navigationTargets = {
+    dashboard: ".hero",
+    repositories: ".repository-connect",
+    explorer: "#treeExplorer",
+    architecture: "#architectureResults",
+    "ai-review": "#aiAnalysisResults",
+    "pull-requests": "#prSection"
+};
+
+// Sidebar toggle
+if (sidebarToggle && appShell) {
+    sidebarToggle.addEventListener("click", () => {
+        if (window.innerWidth <= 768) {
+            appShell.classList.toggle("mobile-sidebar-open");
+        } else {
+            appShell.classList.toggle("sidebar-collapsed");
+        }
+    });
+}
+
+// Navigation click events
+document.querySelectorAll(".sidebar-nav .nav-item").forEach(item => {
+
+    item.addEventListener("click", () => {
+
+        const page = item.dataset.page;
+        const targetSelector = navigationTargets[page];
+
+        // Update active menu
+        document.querySelectorAll(".sidebar-nav .nav-item")
+            .forEach(nav => nav.classList.remove("active"));
+
+        item.classList.add("active");
+
+        // History and Settings are future features
+        if (!targetSelector) {
+            status.textContent =
+                page === "history"
+                    ? "Analysis History is coming soon."
+                    : "Settings is coming soon.";
+
+            return;
+        }
+
+        const target = document.querySelector(targetSelector);
+
+        // Check whether the selected section is available
+        if (!target || target.hidden || panel.hidden && page !== "dashboard" && page !== "repositories") {
+            status.textContent =
+                "Please connect a repository and run the required analysis first.";
+
+            return;
+        }
+
+        target.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+
+        // Close mobile sidebar
+        if (window.innerWidth <= 768) {
+            appShell.classList.remove("mobile-sidebar-open");
+        }
+
+    });
+
+});

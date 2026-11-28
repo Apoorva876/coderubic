@@ -1,195 +1,579 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>CodeRubric | AI Code Intelligence</title>
+
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
-    <header>
-        <h2>CodeRubric</h2>
-        <span>AI Repository Intelligence</span>
-    </header>
+<div class="app-shell">
 
-    <main>
-        <h1>Understand Your GitHub Repository</h1>
+    <!-- ================= SIDEBAR ================= -->
 
-        <p>
-            Analyze your repository, explore its architecture
-            and discover code quality issues using AI.
-        </p>
+    <aside class="sidebar" id="sidebar">
 
-        <div class="repository-input">
-            <input
-                type="url"
-                id="repoUrl"
-                placeholder="https://github.com/owner/repository"
+        <div class="sidebar-brand">
+            <div class="brand-icon">C</div>
+
+            <div class="brand-details">
+                <h2>CodeRubric</h2>
+                <span>AI Code Intelligence</span>
+            </div>
+        </div>
+
+        <div class="sidebar-label">WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+
+            <button class="nav-item active" data-page="dashboard">
+                <span class="nav-icon">▦</span>
+                <span class="nav-text">Overview</span>
+            </button>
+
+            <button class="nav-item" data-page="repositories">
+                <span class="nav-icon">▤</span>
+                <span class="nav-text">Repositories</span>
+            </button>
+
+            <button class="nav-item" data-page="explorer">
+                <span class="nav-icon">⌘</span>
+                <span class="nav-text">Code Explorer</span>
+            </button>
+
+            <button class="nav-item" data-page="architecture">
+                <span class="nav-icon">◇</span>
+                <span class="nav-text">Architecture</span>
+            </button>
+
+            <button class="nav-item" data-page="ai-review">
+                <span class="nav-icon">✧</span>
+                <span class="nav-text">AI Code Review</span>
+            </button>
+
+            <button class="nav-item" data-page="pull-requests">
+                <span class="nav-icon">⑂</span>
+                <span class="nav-text">Pull Requests</span>
+            </button>
+
+            <button class="nav-item" data-page="history">
+                <span class="nav-icon">◷</span>
+                <span class="nav-text">Analysis History</span>
+            </button>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <div class="sidebar-label">PREFERENCES</div>
+
+            <button class="nav-item" data-page="settings">
+                <span class="nav-icon">⚙</span>
+                <span class="nav-text">Settings</span>
+            </button>
+
+            <div class="sidebar-footer">
+
+                <div class="brand-icon small">C</div>
+
+                <div>
+                    <strong>CodeRubric</strong>
+                    <span>Developer Workspace</span>
+                </div>
+
+            </div>
+
+        </div>
+
+    </aside>
+
+
+    <!-- ================= MAIN APPLICATION ================= -->
+
+    <div class="app-main">
+
+        <!-- TOP NAVIGATION -->
+
+        <header class="topbar">
+
+            <button
+                id="sidebarToggle"
+                class="sidebar-toggle"
+                type="button"
+                aria-label="Toggle sidebar"
             >
-            <button id="analyzeBtn">Continue</button>
-        </div>
+                ☰
+            </button>
 
-        <p id="status">Enter a public GitHub repository URL.</p>
-
-        <section id="repositoryPanel" hidden>
-
-            <h2>Repository Information</h2>
-
-            <div class="repository-card">
-                <h3 id="repoName"></h3>
-                <p id="repoDescription"></p>
-
-                <p>Owner: <span id="repoOwner"></span></p>
-                <p>Language: <span id="repoLanguage"></span></p>
-                <p>Default branch: <span id="repoBranch"></span></p>
-                <p>Stars: <span id="repoStars"></span></p>
-
-                <a id="repoLink" target="_blank" rel="noopener noreferrer">
-                    View on GitHub
-                </a>
+            <div class="topbar-title">
+                <span>Developer Workspace</span>
             </div>
 
-            <h2>Choose Your Analysis</h2>
+            <div class="topbar-right">
 
-            <div class="analysis-options">
+                <span class="system-indicator"></span>
 
-                <button id="repositoryAnalysis">
-                    Analyze Repository
-                </button>
-
-                <button id="pullRequestAnalysis">
-                    Analyze Pull Request
-                </button>
+                <span>AI Services</span>
 
             </div>
 
-<section id="treeExplorer" hidden>
-
-    <h2>Repository Explorer</h2>
-
-    <div class="tree-summary">
-        <div class="tree-stat">
-            <h3 id="totalFiles">0</h3>
-            <p>Files</p>
-        </div>
-
-        <div class="tree-stat">
-            <h3 id="totalFolders">0</h3>
-            <p>Folders</p>
-        </div>
-    </div>
-
-    <div class="tree-layout">
-
-        <div class="folder-panel">
-            <h3>Project Structure</h3>
-            <div id="treeContainer"></div>
-        </div>
-
-    </div>
-    <section id="fileViewer" class="file-viewer" hidden>
-    <div class="file-viewer-header">
-        <div>
-            <h3 id="selectedFileName">Select a file</h3>
-            <p id="selectedFilePath"></p>
-        </div>
-        <span id="fileSize"></span>
-    </div>
-
-    <pre><code id="fileContent">Click a file to view its source code.</code></pre>
-</section>
-
-<section id="architectureResults" hidden>
-    <h2>Repository Architecture Analysis</h2>
-
-    <div class="architecture-grid">
-
-        <div class="architecture-card">
-            <h3>Frontend Technologies</h3>
-            <div id="frontendTech"></div>
-        </div>
-
-        <div class="architecture-card">
-            <h3>Backend Technologies</h3>
-            <div id="backendTech"></div>
-        </div>
-
-        <div class="architecture-card">
-            <h3>Databases</h3>
-            <div id="databaseTech"></div>
-        </div>
-
-        <div class="architecture-card">
-            <h3>Frameworks</h3>
-            <div id="frameworkTech"></div>
-        </div>
-
-    </div>
-
-    <div class="architecture-card">
-        <h3>Programming Languages</h3>
-        <div id="languageTech"></div>
-    </div>
-
-    <div class="architecture-card">
-        <h3>Main Entry Points</h3>
-        <div id="entryPoints"></div>
-    </div>
-
-    <div class="architecture-card">
-        <h3>Detected API Routes</h3>
-        <div id="apiRoutes"></div>
-    </div>
-    <div class="architecture-card">
-    <h3>Backend Components</h3>
-    <div id="backendComponents"></div>
-</div>
-
-<div class="architecture-card">
-    <h3>Database Connection Files</h3>
-    <div id="databaseFiles"></div>
-</div>
-
-<div class="architecture-card">
-    <h3>Component Relationships</h3>
-    <div id="componentRelationships"></div>
-</div>
-    <div class="architecture-card">
-    <h3>Repository Architecture Diagram</h3>
-
-    <div id="architectureDiagram">
-        <p class="architecture-empty">
-            Architecture diagram will appear here.
-        </p>
-    </div>
-</div>
-    <p id="architectureStatus"></p>
-</section>
+        </header>
 
 
-    <p id="treeStatus"></p>
+        <!-- ================= MAIN CONTENT ================= -->
 
-</section>
+        <main>
+
+            <!-- DASHBOARD INTRODUCTION -->
+
+            <section class="hero">
+
+                <div class="hero-label">
+                    AI-POWERED REPOSITORY INTELLIGENCE
+                </div>
+
+                <h1>Understand Your GitHub Repository</h1>
+
+                <p>
+                    Analyze your repository, explore its architecture
+                    and discover code quality issues using AI.
+                </p>
+
+            </section>
 
 
-            <div id="prSection" hidden>
-                <h3>Pull Request Analysis</h3>
-                <label for="prNumber">Enter Pull Request Number</label>
-                <input
-                    type="number"
-                    id="prNumber"
-                    min="1"
-                    placeholder="Example: 25"
+            <!-- REPOSITORY CONNECTION -->
+
+            <section class="repository-connect">
+
+                <div class="section-heading">
+
+                    <div>
+                        <h2>Connect Repository</h2>
+
+                        <p>
+                            Enter a public GitHub repository URL to begin.
+                        </p>
+                    </div>
+
+                    <span class="connection-badge">
+                        <span class="system-indicator"></span>
+                        Ready to connect
+                    </span>
+
+                </div>
+
+                <div class="repository-input">
+
+                    <input
+                        type="url"
+                        id="repoUrl"
+                        placeholder="https://github.com/owner/repository"
+                    >
+
+                    <button id="analyzeBtn" type="button">
+                        Connect Repository →
+                    </button>
+
+                </div>
+
+                <p id="status">
+                    Enter a public GitHub repository URL.
+                </p>
+
+            </section>
+
+
+            <!-- REPOSITORY INFORMATION -->
+
+            <section id="repositoryPanel" hidden>
+
+                <div class="section-heading">
+
+                    <div>
+                        <h2>Repository Information</h2>
+
+                        <p>
+                            Details retrieved from GitHub.
+                        </p>
+                    </div>
+
+                    <span class="connection-badge">
+                        Repository connected
+                    </span>
+
+                </div>
+
+                <div class="repository-card">
+
+                    <div class="repository-card-header">
+
+                        <div>
+                            <h3 id="repoName"></h3>
+                            <p id="repoDescription"></p>
+                        </div>
+
+                        <a
+                            id="repoLink"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            View on GitHub ↗
+                        </a>
+
+                    </div>
+
+                    <div class="repository-details">
+
+                        <div>
+                            <span>Owner</span>
+                            <strong id="repoOwner"></strong>
+                        </div>
+
+                        <div>
+                            <span>Language</span>
+                            <strong id="repoLanguage"></strong>
+                        </div>
+
+                        <div>
+                            <span>Default Branch</span>
+                            <strong id="repoBranch"></strong>
+                        </div>
+
+                        <div>
+                            <span>Stars</span>
+                            <strong id="repoStars"></strong>
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- ANALYSIS OPTIONS -->
+
+                <section class="analysis-section">
+
+                    <div class="section-heading">
+
+                        <div>
+                            <h2>Choose Your Analysis</h2>
+
+                            <p>
+                                Select what you want CodeRubric to inspect.
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <div class="analysis-options">
+
+                        <button
+                            id="repositoryAnalysis"
+                            type="button"
+                        >
+                            <span class="analysis-icon">✧</span>
+
+                            <span>
+                                <strong>Analyze Repository</strong>
+                                <small>
+                                    Explore architecture and code quality
+                                </small>
+                            </span>
+
+                            <span class="analysis-arrow">→</span>
+
+                        </button>
+
+                        <button
+                            id="pullRequestAnalysis"
+                            type="button"
+                        >
+                            <span class="analysis-icon">⑂</span>
+
+                            <span>
+                                <strong>Analyze Pull Request</strong>
+                                <small>
+                                    Review GitHub pull request changes
+                                </small>
+                            </span>
+
+                            <span class="analysis-arrow">→</span>
+
+                        </button>
+
+                    </div>
+
+                </section>
+
+
+                <!-- ================= REPOSITORY EXPLORER ================= -->
+
+                <section id="treeExplorer" hidden>
+
+                    <div class="section-heading">
+
+                        <div>
+                            <h2>Repository Explorer</h2>
+
+                            <p>
+                                Explore folders and inspect actual source files.
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <div class="tree-summary">
+
+                        <div class="tree-stat">
+                            <span>Files</span>
+                            <h3 id="totalFiles">0</h3>
+                        </div>
+
+                        <div class="tree-stat">
+                            <span>Folders</span>
+                            <h3 id="totalFolders">0</h3>
+                        </div>
+
+                    </div>
+
+                    <div class="tree-layout">
+
+                        <div class="folder-panel">
+
+                            <h3>Project Structure</h3>
+
+                            <div id="treeContainer"></div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- SOURCE CODE VIEWER -->
+
+                    <section
+                        id="fileViewer"
+                        class="file-viewer"
+                        hidden
+                    >
+
+                        <div class="file-viewer-header">
+
+                            <div>
+                                <h3 id="selectedFileName">
+                                    Select a file
+                                </h3>
+
+                                <p id="selectedFilePath"></p>
+                            </div>
+
+                            <span id="fileSize"></span>
+
+                        </div>
+
+                        <pre><code id="fileContent">Click a file to view its source code.</code></pre>
+
+                    </section>
+
+                    <p id="treeStatus"></p>
+
+                </section>
+
+
+                <!-- ================= ARCHITECTURE ANALYSIS ================= -->
+
+                <section id="architectureResults" hidden>
+
+                    <div class="section-heading">
+
+                        <div>
+                            <h2>Repository Architecture</h2>
+
+                            <p>
+                                Technologies and components detected
+                                from repository source files.
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <div class="architecture-grid">
+
+                        <div class="architecture-card">
+                            <h3>Frontend Technologies</h3>
+                            <div id="frontendTech"></div>
+                        </div>
+
+                        <div class="architecture-card">
+                            <h3>Backend Technologies</h3>
+                            <div id="backendTech"></div>
+                        </div>
+
+                        <div class="architecture-card">
+                            <h3>Databases</h3>
+                            <div id="databaseTech"></div>
+                        </div>
+
+                        <div class="architecture-card">
+                            <h3>Frameworks</h3>
+                            <div id="frameworkTech"></div>
+                        </div>
+
+                    </div>
+
+
+                    <div class="architecture-card">
+                        <h3>Programming Languages</h3>
+                        <div id="languageTech"></div>
+                    </div>
+
+                    <div class="architecture-card">
+                        <h3>Main Entry Points</h3>
+                        <div id="entryPoints"></div>
+                    </div>
+
+                    <div class="architecture-card">
+                        <h3>Detected API Routes</h3>
+                        <div id="apiRoutes"></div>
+                    </div>
+
+                    <div class="architecture-card">
+                        <h3>Backend Components</h3>
+                        <div id="backendComponents"></div>
+                    </div>
+
+                    <div class="architecture-card">
+                        <h3>Database Connection Files</h3>
+                        <div id="databaseFiles"></div>
+                    </div>
+
+                    <div class="architecture-card">
+                        <h3>Component Relationships</h3>
+                        <div id="componentRelationships"></div>
+                    </div>
+
+                    <div class="architecture-card">
+
+                        <h3>Repository Architecture Diagram</h3>
+
+                        <div id="architectureDiagram">
+
+                            <p class="architecture-empty">
+                                Architecture diagram will appear here.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <p id="architectureStatus"></p>
+
+                </section>
+
+
+                <!-- ================= GEMINI AI ANALYSIS ================= -->
+
+                <section
+                    id="aiAnalysisResults"
+                    class="ai-analysis-section"
+                    hidden
                 >
-                <button id="continuePR">Continue</button>
-            </div>
 
-        </section>
+                    <div class="section-heading">
 
-    </main>
+                        <div>
+                            <h2>AI Repository Analysis</h2>
 
-    <script src="script.js"></script>
+                            <p>
+                                AI-generated insights based on inspected
+                                repository source files.
+                            </p>
+                        </div>
+
+                        <span class="ai-badge">
+                            ✧ Powered by Gemini
+                        </span>
+
+                    </div>
+
+                    <p id="aiAnalysisStatus"></p>
+
+                    <p id="aiAnalysisFiles"></p>
+
+                    <div
+                        id="aiAnalysisContent"
+                        class="ai-analysis-content"
+                    ></div>
+
+                </section>
+
+
+                <!-- ================= PULL REQUEST ANALYSIS ================= -->
+
+                <section id="prSection" hidden>
+
+                    <div class="section-heading">
+
+                        <div>
+                            <h2>Pull Request Analysis</h2>
+
+                            <p>
+                                Enter a GitHub pull request number
+                                to review its changes.
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <div class="pr-card">
+
+                        <label for="prNumber">
+                            Pull Request Number
+                        </label>
+
+                        <input
+                            type="number"
+                            id="prNumber"
+                            min="1"
+                            placeholder="Example: 25"
+                        >
+
+                        <button id="continuePR" type="button">
+                            Continue →
+                        </button>
+
+                    </div>
+
+                </section>
+
+            </section>
+
+            <!-- END REPOSITORY PANEL -->
+
+        </main>
+
+        <!-- FOOTER -->
+
+        <footer class="app-footer">
+
+            <p>
+                CodeRubric · AI-Powered Repository Intelligence
+            </p>
+
+        </footer>
+
+    </div>
+
+</div>
+
+<script src="script.js"></script>
+
 </body>
 </html>
