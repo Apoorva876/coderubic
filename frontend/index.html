@@ -64,6 +64,12 @@
                 <span class="nav-text">Pull Requests</span>
             </button>
 
+<button class="nav-item" data-page="commits" type="button">
+    <span class="nav-icon">⌘</span>
+    <span class="nav-text">Commit History</span>
+</button>
+
+
             <button class="nav-item" data-page="review-history" type="button">
                 <span class="nav-icon">◷</span>
                 <span class="nav-text">Review History</span>
@@ -854,6 +860,46 @@
 
                 </section>
                 <!-- END OF PULL REQUEST DASHBOARD -->
+
+<!-- GITHUB COMMIT HISTORY EXPLORER -->
+<section id="commitSection" class="commit-dashboard" hidden>
+
+    <div class="commit-heading">
+        <h2>Commit History Explorer</h2>
+        <p>Explore the latest commits from any public GitHub repository.</p>
+    </div>
+
+    <div class="commit-search-card">
+        <div class="commit-field">
+            <label for="commitRepoUrl">GitHub Repository URL</label>
+            <input type="url" id="commitRepoUrl"
+                placeholder="https://github.com/owner/repository">
+        </div>
+
+        <div class="commit-field">
+            <label for="commitBranch">Branch (optional)</label>
+            <input type="text" id="commitBranch" placeholder="main">
+        </div>
+
+        <button type="button" id="loadCommitsButton">
+            Load Commit History →
+        </button>
+    </div>
+
+    <p id="commitStatus" aria-live="polite">
+        Enter a repository URL to explore its commits.
+    </p>
+
+    <div class="commit-summary">
+        <span id="commitRepositoryName">No repository selected</span>
+        <span id="commitCount">0 commits</span>
+    </div>
+
+    <div id="commitList" class="commit-list"></div>
+
+</section>
+<!-- END GITHUB COMMIT HISTORY EXPLORER -->
+
 
             </section>
             <!-- END OF REPOSITORY PANEL -->

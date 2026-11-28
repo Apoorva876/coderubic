@@ -1776,6 +1776,77 @@ async def list_repository_pull_requests(
 # GITHUB PULL REQUEST DETAILS
 # ============================================================
 
+# ============================================================
+# GITHUB COMMIT HISTORY EXPLORER
+# ============================================================
+
+@app.get("/api/repository/commits")
+async def get_repository_commits(
+    url: str = Query(..., description="GitHub repository URL"),
+    branch: str = Query("", description="Optional branch name"),
+):
+    """Fetch recent commits from a public GitHub repository."""
+
+    owner, repo = validate_github_url(url)
+
+    api_url = f"https://api.github.com/repos/{owner}/{repo}/commits"
+
+    params = {"per_page": 30}
+
+    if branch.strip():
+        params["sha"] = branch.strip()
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=30.0,
+            follow_redirects=True
+        ) as client:
+
+            response = await client.get(
+                api_url,
+                params=params,
+                headers=GITHUB_HEADERS,
+            )
+
+        check_github_response(response, "commit history")
+
+        commits = response.json()
+
+        return {
+            "success": True,
+            "repository": f"{owner}/{repo}",
+            "branch": branch.strip() or "default branch",
+            "total": len(commits),
+            "commits": [
+                {
+                    "sha": item["sha"],
+                    "short_sha": item["sha"][:7],
+                    "message": item["commit"]["message"],
+                    "title": item["commit"]["message"].splitlines()[0],
+                    "author": (
+                        item["commit"].get("author") or {}
+                    ).get("name", "Unknown"),
+                    "author_login": (
+                        item.get("author") or {}
+                    ).get("login", "Unknown"),
+                    "date": (
+                        item["commit"].get("author") or {}
+                    ).get("date"),
+                    "html_url": item["html_url"],
+                }
+                for item in commits
+            ],
+        }
+
+    except HTTPException:
+        raise
+
+    except httpx.RequestError:
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to connect to GitHub."
+        )
+
 @app.get("/api/repository/pull-request")
 async def get_pull_request_details(
     url: str = Query(

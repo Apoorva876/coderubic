@@ -1366,6 +1366,121 @@ if (loadPullRequestsButton) {
         loadRepositoryPullRequests
     );
 }
+
+
+// ========================================
+// GITHUB COMMIT HISTORY EXPLORER
+// ========================================
+
+const commitRepoUrl = document.getElementById("commitRepoUrl");
+const commitBranch = document.getElementById("commitBranch");
+const loadCommitsButton = document.getElementById("loadCommitsButton");
+const commitStatus = document.getElementById("commitStatus");
+const commitRepositoryName = document.getElementById("commitRepositoryName");
+const commitCount = document.getElementById("commitCount");
+const commitList = document.getElementById("commitList");
+
+async function loadRepositoryCommits() {
+    const repositoryUrl = commitRepoUrl?.value.trim() || "";
+    const branch = commitBranch?.value.trim() || "";
+
+    if (!repositoryUrl) {
+        commitStatus.textContent = "Please enter a GitHub repository URL.";
+        commitRepoUrl?.focus();
+        return;
+    }
+
+    if (!isValidGitHubRepositoryUrl(repositoryUrl)) {
+        commitStatus.textContent = "Enter a valid GitHub repository URL.";
+        commitRepoUrl?.focus();
+        return;
+    }
+
+    loadCommitsButton.disabled = true;
+    loadCommitsButton.textContent = "Loading commits...";
+    commitList.replaceChildren();
+    commitStatus.textContent = "Fetching commits from GitHub...";
+
+    try {
+        let endpoint =
+            `${API_BASE}/api/repository/commits` +
+            `?url=${encodeURIComponent(repositoryUrl)}`;
+
+        if (branch) {
+            endpoint += `&branch=${encodeURIComponent(branch)}`;
+        }
+
+        const data = await fetchJSON(endpoint);
+
+        commitRepositoryName.textContent = data.repository;
+        commitCount.textContent = `${data.total} commits`;
+
+        renderRepositoryCommits(data.commits || []);
+
+        commitStatus.textContent = data.total
+            ? "Commit history loaded successfully."
+            : "No commits found for this repository or branch.";
+
+    } catch (error) {
+        commitStatus.textContent = error.message;
+        commitRepositoryName.textContent = "Unable to load repository";
+        commitCount.textContent = "0 commits";
+        console.error("Commit history error:", error);
+
+    } finally {
+        loadCommitsButton.disabled = false;
+        loadCommitsButton.textContent = "Load Commit History →";
+    }
+}
+
+function renderRepositoryCommits(commits) {
+    commitList.replaceChildren();
+
+    commits.forEach(commit => {
+        const card = document.createElement("article");
+        card.className = "commit-card";
+
+        const title = document.createElement("h3");
+        title.textContent = commit.title;
+
+        const message = document.createElement("p");
+        message.className = "commit-message";
+        message.textContent = commit.message;
+
+        const details = document.createElement("div");
+        details.className = "commit-details";
+
+        const author = document.createElement("span");
+        author.textContent = `Author: ${commit.author}`;
+
+        const date = document.createElement("span");
+        date.textContent = commit.date
+            ? new Date(commit.date).toLocaleString()
+            : "Date unavailable";
+
+        const sha = document.createElement("code");
+        sha.textContent = commit.short_sha;
+
+        const link = document.createElement("a");
+        link.href = commit.html_url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "View Commit on GitHub →";
+
+        details.append(author, date, sha);
+        card.append(title, message, details, link);
+        commitList.appendChild(card);
+    });
+}
+
+if (loadCommitsButton) {
+    loadCommitsButton.addEventListener("click", loadRepositoryCommits);
+}
+
+// ========================================
+// END COMMIT HISTORY EXPLORER
+// ========================================
+
 // ========================================
 // PULL REQUEST REVIEW DASHBOARD
 // ========================================

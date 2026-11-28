@@ -2484,3 +2484,173 @@ button:not(.nav-item):not(.sidebar-toggle):not(.tree-file) {
         flex-direction: column;
     }
 }
+
+
+/* ========================================
+   GITHUB COMMIT HISTORY EXPLORER
+======================================== */
+
+.commit-dashboard {
+    margin-top: 25px;
+    padding: 25px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+}
+
+.commit-heading h2 {
+    color: #f1f5f9;
+    font-size: 22px;
+    margin-bottom: 8px;
+}
+
+.commit-heading p {
+    color: #94a3b8;
+    font-size: 13px;
+    margin-bottom: 25px;
+}
+
+.commit-search-card {
+    display: grid;
+    grid-template-columns: 2fr 1fr auto;
+    align-items: end;
+    gap: 15px;
+    padding: 20px;
+    background: #111c30;
+    border: 1px solid #334155;
+    border-radius: 12px;
+}
+
+.commit-field {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.commit-field label {
+    color: #cbd5e1;
+    font-size: 12px;
+}
+
+.commit-field input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    color: #f1f5f9;
+    background: #0b1120;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    outline: none;
+}
+
+.commit-field input:focus {
+    border-color: #6366f1;
+}
+
+.commit-search-card button {
+    padding: 12px 18px;
+    color: white;
+    background: #4f46e5;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.commit-search-card button:hover {
+    background: #4338ca;
+}
+
+.commit-search-card button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#commitStatus {
+    margin: 20px 0;
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.commit-summary {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 20px 0;
+    color: #cbd5e1;
+    font-size: 13px;
+}
+
+.commit-list {
+    display: grid;
+    gap: 14px;
+}
+
+.commit-card {
+    padding: 20px;
+    background: #111c30;
+    border: 1px solid #334155;
+    border-radius: 12px;
+}
+
+.commit-card h3 {
+    margin: 0 0 10px;
+    color: #f1f5f9;
+    font-size: 15px;
+}
+
+.commit-message {
+    color: #94a3b8;
+    font-size: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.commit-details {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin: 15px 0;
+    color: #94a3b8;
+    font-size: 11px;
+}
+
+.commit-details code {
+    padding: 5px 8px;
+    color: #a5b4fc;
+    background: #1e293b;
+    border-radius: 5px;
+}
+
+.commit-card a {
+    color: #a5b4fc;
+    font-size: 12px;
+    text-decoration: none;
+}
+
+.commit-card a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 850px) {
+    .commit-search-card {
+        grid-template-columns: 1fr;
+    }
+
+    .commit-search-card button {
+        width: 100%;
+    }
+}
+
+@media (max-width: 550px) {
+    .commit-dashboard {
+        padding: 15px;
+    }
+
+    .commit-summary {
+        flex-direction: column;
+    }
+}
+
+/* END COMMIT HISTORY EXPLORER */
