@@ -1,4 +1,5 @@
 import os
+import time
 
 from dotenv import load_dotenv
 from google import genai
@@ -17,18 +18,40 @@ client = genai.Client(api_key=API_KEY)
 
 
 def generate_ai_response(prompt: str) -> str:
-    """Send a prompt to Gemini and return its response."""
+    """Send a prompt to Gemini with retries for temporary failures."""
 
-    try:
-        response = client.models.generate_content(
-            model=MODEL_NAME,
-            contents=prompt
-        )
+    max_attempts = 3
 
-        if not response.text:
-            raise RuntimeError("Gemini returned an empty response.")
+    for attempt in range(max_attempts):
+        try:
+            response = client.models.generate_content(
+                model=MODEL_NAME,
+                contents=prompt
+            )
 
-        return response.text
+            if not response.text:
+                raise RuntimeError("Gemini returned an empty response.")
 
-    except Exception as error:
-        raise RuntimeError(f"Gemini API request failed: {error}") from error
+            return response.text
+
+        except Exception as error:
+            error_message = str(error)
+
+            temporary_errors = ["503", "429", "500", "502"]
+
+            is_temporary = any(
+                code in error_message for code in temporary_errors
+            )
+
+            if is_temporary and attempt < max_attempts - 1:
+                wait_time = 2 ** (attempt + 1)
+                print(
+                    f"Gemini temporarily unavailable. "
+                    f"Retrying in {wait_time} seconds..."
+                )
+                time.sleep(wait_time)
+                continue
+
+            raise RuntimeError(
+                f"Gemini API request failed: {error}"
+            ) from error

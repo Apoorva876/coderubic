@@ -1,7 +1,10 @@
 import base64
 import json
+import os
+from dotenv import load_dotenv
 import re
 import sqlite3
+import time
 from io import BytesIO
 from xml.sax.saxutils import escape
 
@@ -28,6 +31,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
 from services.gemini_service import generate_ai_response
+BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
+
 
 
 # ============================================================
@@ -51,10 +57,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "").strip()
+
 GITHUB_HEADERS = {
     "Accept": "application/vnd.github+json",
     "User-Agent": "CodeRubric-Repository-Analyzer",
 }
+
+if GITHUB_TOKEN:
+    GITHUB_HEADERS["Authorization"] = f"Bearer {GITHUB_TOKEN}"
 
 IMPORTANT_FILENAMES = {
     "package.json", "requirements.txt", "pyproject.toml", "pom.xml",
@@ -169,6 +180,40 @@ def delete_review_history(review_id: int):
 # ============================================================
 # GENERAL ENDPOINTS
 # ============================================================
+# ============================================================
+# GITHUB API CACHE
+# ============================================================
+
+GITHUB_CACHE_TTL = 300
+GITHUB_CACHE_MAX_ITEMS = 128
+
+_github_cache = {}
+
+
+def get_github_cache(key):
+    cached_item = _github_cache.get(key)
+
+    if cached_item is None:
+        return None
+
+    expires_at, data = cached_item
+
+    if time.monotonic() >= expires_at:
+        del _github_cache[key]
+        return None
+
+    return data
+
+
+def set_github_cache(key, data):
+    if len(_github_cache) >= GITHUB_CACHE_MAX_ITEMS:
+        oldest_key = next(iter(_github_cache))
+        del _github_cache[oldest_key]
+
+    _github_cache[key] = (
+        time.monotonic() + GITHUB_CACHE_TTL,
+        data,
+    )
 # ============================================================
 # ANALYTICS DASHBOARD API
 # ============================================================
@@ -496,13 +541,17 @@ def validate_github_url(url: str):
         owner, repo = parts
         repo = repo.removesuffix(".git")
 
+        owner_pattern = r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$"
+        repo_pattern = r"^[A-Za-z0-9._-]+$"
+
         if (
-            not owner
-            or not repo
-            or any(char in owner + repo for char in "?#")
+            not re.fullmatch(owner_pattern, owner)
+            or not re.fullmatch(repo_pattern, repo)
+            or repo in {".", ".."}
+            or repo.startswith(".")
         ):
             raise ValueError
-
+         
         return owner, repo
 
     except (ValueError, AttributeError):
@@ -525,13 +574,46 @@ def check_github_response(response, resource_name="repository"):
             ),
         )
 
-    if response.status_code in (401, 403):
+    if response.status_code == 401:
+        raise HTTPException(
+            status_code=401,
+            detail=(
+                "GitHub authentication failed. "
+                "Check your GitHub token configuration."
+            ),
+        )
+
+    if response.status_code == 403:
+        remaining = response.headers.get(
+            "X-RateLimit-Remaining"
+        )
+
+        if remaining == "0":
+            reset = response.headers.get(
+                "X-RateLimit-Reset"
+            )
+
+            detail = (
+                "GitHub API rate limit reached. "
+                f"Rate limit reset timestamp: {reset}."
+                if reset
+                else "GitHub API rate limit reached. Try again later."
+            )
+        else:
+            detail = (
+                "GitHub denied this request. "
+                "Check token permissions or repository access."
+            )
+
+        raise HTTPException(
+            status_code=403,
+            detail=detail,
+        )
+
+    if response.status_code == 429:
         raise HTTPException(
             status_code=429,
-            detail=(
-                "GitHub API rate limit reached or access denied. "
-                "Try again later."
-            ),
+            detail="GitHub API rate limit reached. Try again later.",
         )
 
     if response.status_code != 200:
@@ -541,7 +623,15 @@ def check_github_response(response, resource_name="repository"):
         )
 
 
+
 async def get_repo_information(client, owner, repo):
+    cache_key = f"repo:{owner.lower()}/{repo.lower()}"
+
+    cached_data = get_github_cache(cache_key)
+
+    if cached_data is not None:
+        return cached_data
+
     response = await client.get(
         f"https://api.github.com/repos/{owner}/{repo}",
         headers=GITHUB_HEADERS,
@@ -549,10 +639,22 @@ async def get_repo_information(client, owner, repo):
 
     check_github_response(response)
 
-    return response.json()
+    repo_data = response.json()
 
+    set_github_cache(cache_key, repo_data)
+
+    return repo_data
 
 async def get_repo_tree(client, owner, repo, branch):
+    cache_key = (
+        f"tree:{owner.lower()}/{repo.lower()}/{branch}"
+    )
+
+    cached_data = get_github_cache(cache_key)
+
+    if cached_data is not None:
+        return cached_data
+
     response = await client.get(
         (
             f"https://api.github.com/repos/{owner}/{repo}"
@@ -564,7 +666,27 @@ async def get_repo_tree(client, owner, repo, branch):
 
     check_github_response(response, "repository structure")
 
-    return response.json()
+    try:
+        tree_data = response.json()
+    except ValueError:
+        raise HTTPException(
+            status_code=502,
+            detail="GitHub returned an invalid repository structure.",
+        )
+
+    if (
+        not isinstance(tree_data, dict)
+        or not isinstance(tree_data.get("tree"), list)
+    ):
+        raise HTTPException(
+            status_code=502,
+            detail="GitHub returned an unexpected repository structure.",
+        )
+
+    set_github_cache(cache_key, tree_data)
+
+    return tree_data
+
 
 
 async def fetch_raw_file(client, owner, repo, branch, path):
@@ -805,8 +927,8 @@ async def get_repository_tree(url: str = Query(...)):
 
 @app.get("/api/repository/file")
 async def get_repository_file(
-    url: str = Query(...),
-    path: str = Query(...),
+    url: str = Query(..., min_length=20, max_length=300),
+    path: str = Query(..., min_length=1, max_length=500),
 ):
     owner, repo = validate_github_url(url)
 
@@ -870,9 +992,17 @@ async def get_repository_file(
                 detail="Unsupported file encoding.",
             )
 
-        content = base64.b64decode(
-            file_data["content"]
-        ).decode("utf-8", errors="replace")
+        try:
+            content = base64.b64decode(
+                file_data["content"],
+                validate=True,
+            ).decode("utf-8", errors="replace")
+
+        except (ValueError, TypeError):
+            raise HTTPException(
+                status_code=502,
+                detail="GitHub returned invalid file content.",
+            )
 
         return {
             "success": True,
