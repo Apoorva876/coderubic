@@ -170,6 +170,100 @@ def delete_review_history(review_id: int):
 # GENERAL ENDPOINTS
 # ============================================================
 # ============================================================
+# ANALYTICS DASHBOARD API
+# ============================================================
+
+@app.get("/api/analytics")
+def get_analytics():
+    """Calculate dashboard statistics from saved review history."""
+
+    try:
+        with sqlite3.connect(REVIEW_DB) as db:
+            rows = db.execute("""
+                SELECT
+                    repository,
+                    quality_score,
+                    counts_json,
+                    reviewed_at
+                FROM reviews
+                ORDER BY reviewed_at ASC
+            """).fetchall()
+
+        total_reviews = len(rows)
+
+        repositories = set()
+        scores = []
+
+        severity = {
+            "critical": 0,
+            "warning": 0,
+            "suggestion": 0,
+        }
+
+        daily_activity = {}
+
+        for repository, score, counts_json, reviewed_at in rows:
+            repositories.add(repository)
+            scores.append(score)
+
+            counts = json.loads(counts_json or "{}")
+
+            severity["critical"] += counts.get("critical", 0)
+            severity["warning"] += counts.get("warning", 0)
+            severity["suggestion"] += counts.get("suggestion", 0)
+
+            day = reviewed_at[:10]
+            daily_activity[day] = daily_activity.get(day, 0) + 1
+
+        average_score = (
+            round(sum(scores) / len(scores), 1)
+            if scores else 0
+        )
+
+        return {
+            "success": True,
+            "overview": {
+                "total_reviews": total_reviews,
+                "repositories_analyzed": len(repositories),
+                "average_quality_score": average_score,
+                "total_findings": sum(severity.values()),
+            },
+            "severity_distribution": severity,
+            "daily_activity": [
+                {
+                    "date": date,
+                    "reviews": count,
+                }
+                for date, count in sorted(daily_activity.items())
+            ],
+            "repository_comparison": [
+                {
+                    "repository": repository,
+                    "average_score": round(
+                        sum(
+                            row[1] for row in rows
+                            if row[0] == repository
+                        ) / sum(
+                            1 for row in rows
+                            if row[0] == repository
+                        ),
+                        1
+                    ),
+                }
+                for repository in sorted(repositories)
+            ],
+        }
+
+    except (sqlite3.Error, ValueError, TypeError) as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Analytics database error: {error}"
+        )
+
+# ============================================================
+# END ANALYTICS DASHBOARD API
+# ============================================================
+# ============================================================
 # PDF REVIEW REPORT EXPORT
 # ============================================================
 

@@ -4882,3 +4882,190 @@ button:not(.nav-item):not(.sidebar-toggle):not(.tree-file) {
 /* ============================================================
    END GITHUB ACTIONS EXPLORER
 ============================================================ */
+/* =====================================
+   REVIEW ANALYTICS
+===================================== */
+
+.review-analytics {
+    margin-top: 38px;
+    padding-top: 30px;
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+    animation: fadeIn 0.5s ease;
+}
+
+.review-analytics .section-heading {
+    margin-bottom: 22px;
+}
+
+.review-analytics .analytics-card {
+    min-height: 145px;
+}
+
+.review-analytics .analytics-card span {
+    font-size: 14px;
+}
+
+.review-analytics .analytics-card h3 {
+    font-size: 34px;
+    font-weight: 700;
+}
+
+.review-analytics .analytics-chart-card {
+    min-width: 0;
+    margin-bottom: 20px;
+}
+
+.review-analytics .analytics-chart-card canvas {
+    max-height: 320px;
+}
+
+#analyticsRepositoryList {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+#analyticsRepositoryList .technology-item {
+    font-size: 14px;
+    padding: 16px 4px;
+}
+
+#analyticsRepositoryList .technology-item span {
+    color: #cbd5e1;
+    overflow-wrap: anywhere;
+}
+
+#analyticsRepositoryList .technology-item strong {
+    color: #a5b4fc;
+    white-space: nowrap;
+    font-size: 15px;
+}
+
+.analytics-status {
+    color: #94a3b8;
+    font-size: 13px;
+    margin-top: 12px;
+}
+
+@media (max-width: 650px) {
+    .review-analytics .analytics-card {
+        min-height: 125px;
+    }
+
+    .review-analytics .analytics-card h3 {
+        font-size: 29px;
+    }
+}
+
+/* =====================================
+   END REVIEW ANALYTICS
+===================================== */
+
+/* =====================================================
+   WORKSPACE NAVIGATION UPDATE
+   Group related tools and keep the sidebar usable
+===================================================== */
+
+.sidebar-nav {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    gap: 18px;
+    padding: 2px 3px 14px;
+    scrollbar-width: thin;
+    scrollbar-color: #34445e transparent;
+}
+
+.sidebar-nav::-webkit-scrollbar {
+    width: 5px;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb {
+    background: #34445e;
+    border-radius: 10px;
+}
+
+.nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.nav-group-label {
+    padding: 0 11px;
+    margin: 2px 0 5px;
+    color: #71819a;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.25px;
+}
+
+.nav-item {
+    min-height: 42px;
+    padding: 9px 12px;
+    font-size: 13px;
+    border-radius: 9px;
+}
+
+.nav-item[aria-current="page"] {
+    background: linear-gradient(
+        100deg,
+        rgba(59, 130, 246, 0.19),
+        rgba(139, 92, 246, 0.11)
+    );
+    border-color: rgba(96, 165, 250, 0.28);
+    color: #bfdbfe;
+    box-shadow: inset 3px 0 0 #60a5fa;
+}
+
+.sidebar-bottom {
+    flex: 0 0 auto;
+    padding-top: 12px;
+    background: var(--sidebar);
+}
+
+.sidebar-bottom .sidebar-label {
+    margin-bottom: 7px;
+}
+
+main {
+    max-width: 1600px;
+    padding: 38px clamp(22px, 3.2vw, 52px);
+}
+
+body {
+    font-size: 15px;
+}
+
+p {
+    line-height: 1.7;
+}
+
+section[id] {
+    scroll-margin-top: 92px;
+}
+
+@media (max-width: 900px) {
+    main {
+        padding: 28px 22px;
+    }
+
+    .topbar {
+        padding: 0 22px;
+    }
+}
+
+@media (max-width: 768px) {
+    .sidebar-nav {
+        gap: 14px;
+    }
+
+    main {
+        padding: 24px 16px;
+    }
+
+    .topbar {
+        padding: 0 16px;
+    }
+}

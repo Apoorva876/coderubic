@@ -484,6 +484,204 @@ function renderAnalytics(data) {
 }
 
 // ========================================
+// LOAD REVIEW ANALYTICS
+// ========================================
+
+async function loadReviewAnalytics() {
+    const status = document.getElementById("reviewAnalyticsStatus");
+
+    if (status) {
+        status.textContent = "Loading review analytics...";
+    }
+
+    try {
+        const data = await fetchJSON(
+            `${API_BASE}/api/analytics`
+        );
+        console.log("AI Analysis response:", data);
+console.log("AI Analysis response keys:", Object.keys(data));
+
+        if (!data.success) {
+            throw new Error("Could not load analytics data.");
+        }
+
+        renderReviewAnalytics(data);
+
+        if (status) {
+            status.textContent = "Review analytics loaded successfully.";
+        }
+
+    } catch (error) {
+        if (status) {
+            status.textContent =
+                "Unable to load review analytics: " + error.message;
+        }
+    }
+}
+
+// ========================================
+// RENDER REVIEW ANALYTICS
+// ========================================
+
+let severityChartInstance = null;
+let reviewActivityChartInstance = null;
+
+function renderReviewAnalytics(data) {
+    const overview = data.overview || {};
+    const severity = data.severity_distribution || {};
+
+    setText(
+        document.getElementById("reviewAnalyticsTotal"),
+        overview.total_reviews ?? 0
+    );
+
+    setText(
+        document.getElementById("reviewAnalyticsRepositories"),
+        overview.repositories_analyzed ?? 0
+    );
+
+    setText(
+        document.getElementById("reviewAnalyticsScore"),
+        overview.average_quality_score ?? 0
+    );
+
+    setText(
+        document.getElementById("reviewAnalyticsFindings"),
+        overview.total_findings ?? 0
+    );
+
+    // Severity distribution chart
+    const severityCanvas = document.getElementById("severityChart");
+
+    if (severityCanvas && typeof Chart !== "undefined") {
+        if (severityChartInstance) {
+            severityChartInstance.destroy();
+        }
+
+        severityChartInstance = new Chart(severityCanvas, {
+            type: "doughnut",
+            data: {
+                labels: ["Critical", "Warnings", "Suggestions"],
+                datasets: [{
+                    data: [
+                        severity.critical || 0,
+                        severity.warning || 0,
+                        severity.suggestion || 0
+                    ],
+                    backgroundColor: [
+                        "#ef4444",
+                        "#f59e0b",
+                        "#38bdf8"
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: {
+                            color: "#cbd5e1",
+                            padding: 16
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Review activity chart
+    const activityCanvas =
+        document.getElementById("reviewActivityChart");
+
+    if (activityCanvas && typeof Chart !== "undefined") {
+        if (reviewActivityChartInstance) {
+            reviewActivityChartInstance.destroy();
+        }
+
+        const activity = data.daily_activity || [];
+
+        reviewActivityChartInstance = new Chart(activityCanvas, {
+            type: "line",
+            data: {
+                labels: activity.map(item => item.date),
+                datasets: [{
+                    label: "Reviews",
+                    data: activity.map(item => item.reviews),
+                    borderColor: "#818cf8",
+                    backgroundColor: "rgba(129, 140, 248, 0.15)",
+                    fill: true,
+                    tension: 0.35
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: "#cbd5e1"
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            color: "#94a3b8"
+                        },
+                        grid: {
+                            color: "rgba(148, 163, 184, 0.1)"
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0,
+                            color: "#94a3b8"
+                        },
+                        grid: {
+                            color: "rgba(148, 163, 184, 0.1)"
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Repository quality comparison
+    const repositoryContainer =
+        document.getElementById("analyticsRepositoryList");
+
+    if (repositoryContainer) {
+        repositoryContainer.replaceChildren();
+
+        const repositories =
+            data.repository_comparison || [];
+
+        if (!repositories.length) {
+            repositoryContainer.textContent =
+                "No repository review data available yet.";
+        }
+
+        repositories.forEach(repository => {
+            const row = document.createElement("div");
+            row.className = "technology-item";
+
+            const name = document.createElement("span");
+            name.textContent = repository.repository;
+
+            const score = document.createElement("strong");
+            score.textContent =
+                `${repository.average_score}/100`;
+
+            row.append(name, score);
+            repositoryContainer.appendChild(row);
+        });
+    }
+}
+// ========================================
 // LOAD REPOSITORY ARCHITECTURE
 // ========================================
 
@@ -611,17 +809,24 @@ async function loadAIAnalysis() {
             `${API_BASE}/api/repository/ai-analysis?url=${encodeURIComponent(currentRepository.url)}`
         );
 
-        if (!data.ai_analysis) {
-            throw new Error("Gemini returned an empty analysis.");
-        }
+        
+const analysisText = data.analysis ?? data.report ?? data.ai_analysis;
 
-        renderAIAnalysis(data.ai_analysis);
+if (typeof analysisText !== "string" || !analysisText.trim()) {
+    throw new Error("Gemini returned an empty analysis.");
+}
 
-        const inspectedCount =
-            data.inspected_file_count ??
-            (Array.isArray(data.inspected_files)
-                ? data.inspected_files.length
-                : 0);
+renderAIAnalysis(analysisText);
+
+const inspectedCount =
+    data.files_count ??
+    data.inspected_file_count ??
+    (Array.isArray(data.files_inspected)
+        ? data.files_inspected.length
+        : Array.isArray(data.inspected_files)
+            ? data.inspected_files.length
+            : 0);
+
 
         setText(
             aiAnalysisStatus,
@@ -2989,25 +3194,130 @@ const appShell = document.querySelector(".app-shell");
 const sidebarToggle = document.getElementById("sidebarToggle");
 
 const navigationTargets = {
-    dashboard: ".hero",
-    repositories: ".repository-connect",
+    dashboard: "#dashboardSection",
+    repositories: "#repositoryConnect",
+    analytics: "#analyticsSection",
     explorer: "#treeExplorer",
     architecture: "#architectureResults",
     "ai-review": "#qualitySection",
     "pull-requests": "#prSection",
     "review-history": "#reviewHistorySection",
-    "commits": "#commitSection",
-    "branches": "#branchSection",
-    "contributors": "#contributorsSection",
-    "releases": "#releasesSection",
-"issues": "#issuesSection",
-"actions": "#actionsSection"
-
-     
-
+    commits: "#commitSection",
+    branches: "#branchSection",
+    contributors: "#contributorsSection",
+    releases: "#releasesSection",
+    issues: "#issuesSection",
+    actions: "#actionsSection"
 };
 
-// Sidebar toggle
+const navigationTitles = {
+    dashboard: "Overview",
+    repositories: "Repositories",
+    analytics: "Analytics",
+    explorer: "Code Explorer",
+    architecture: "Architecture",
+    "ai-review": "AI Code Review",
+    "pull-requests": "Pull Requests",
+    "review-history": "Review History",
+    commits: "Commit History",
+    branches: "Branches",
+    contributors: "Contributors",
+    releases: "Releases",
+    issues: "Issues",
+    actions: "GitHub Actions"
+};
+
+function closeMobileSidebar() {
+    if (appShell && window.innerWidth <= 768) {
+        appShell.classList.remove("mobile-sidebar-open");
+    }
+}
+
+function navigateToPage(page, clickedItem) {
+    const targetSelector = navigationTargets[page];
+
+    document.querySelectorAll(".sidebar .nav-item").forEach(item => {
+        const isActive = item.dataset.page === page;
+        item.classList.toggle("active", isActive);
+        if (isActive) {
+            item.setAttribute("aria-current", "page");
+        } else {
+            item.removeAttribute("aria-current");
+        }
+    });
+
+    const title = document.querySelector(".topbar-title span");
+    if (title && navigationTitles[page]) {
+        title.textContent = navigationTitles[page];
+    }
+
+    if (page === "history" || page === "settings") {
+        setText(
+            status,
+            page === "history"
+                ? "Analysis History is not available yet."
+                : "Settings are not available yet."
+        );
+        closeMobileSidebar();
+        return;
+    }
+
+    if (page === "review-history") {
+        closeMobileSidebar();
+        loadReviewHistory();
+        return;
+    }
+
+    if (page === "pull-requests") {
+        if (panel) panel.hidden = false;
+        preparePullRequestDashboard();
+        closeMobileSidebar();
+        return;
+    }
+
+    if (page === "dashboard" || page === "repositories") {
+        const target = document.querySelector(targetSelector);
+        if (target) {
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        closeMobileSidebar();
+        return;
+    }
+
+    if (!currentRepository) {
+        setText(
+            status,
+            "Connect a public GitHub repository first to open this workspace."
+        );
+        const connectSection = document.getElementById("repositoryConnect");
+        if (connectSection) {
+            connectSection.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        closeMobileSidebar();
+        return;
+    }
+
+    if (panel) panel.hidden = false;
+
+    const target = document.querySelector(targetSelector);
+    if (!target) {
+        console.error(`Navigation target not found for "${page}": ${targetSelector}`);
+        setText(status, "This workspace could not be opened. Please refresh the page.");
+        closeMobileSidebar();
+        return;
+    }
+
+    // Sections start hidden until the repository is connected or a feature is opened.
+    target.hidden = false;
+
+    if (page === "analytics") {
+        loadReviewAnalytics();
+    }
+
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    closeMobileSidebar();
+}
+
 if (sidebarToggle && appShell) {
     sidebarToggle.addEventListener("click", () => {
         if (window.innerWidth <= 768) {
@@ -3018,213 +3328,14 @@ if (sidebarToggle && appShell) {
     });
 }
 
-// Navigation items
-document.querySelectorAll(".sidebar-nav .nav-item").forEach(item => {
+document.querySelectorAll(".sidebar .nav-item").forEach(item => {
     item.addEventListener("click", () => {
-        const page = item.dataset.page;
-
-        document.querySelectorAll(".sidebar-nav .nav-item")
-            .forEach(nav => nav.classList.remove("active"));
-
-        item.classList.add("active");
-
-        // Review History
-        if (page === "review-history") {
-            const historySection =
-                document.getElementById("reviewHistorySection");
-
-            if (historySection) {
-                historySection.hidden = false;
-
-                historySection.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start"
-                });
-            }
-
-            if (appShell && window.innerWidth <= 768) {
-                appShell.classList.remove("mobile-sidebar-open");
-            }
-
-            loadReviewHistory();
-            return;
-        }
-
-        // Pull Requests
-        if (page === "pull-requests") {
-            preparePullRequestDashboard();
-
-            if (appShell && window.innerWidth <= 768) {
-                appShell.classList.remove("mobile-sidebar-open");
-            }
-
-            return;
-        }
-                // Commit History
-        if (page === "commits") {
-            const commitSection =
-                document.getElementById("commitSection");
-
-            if (commitSection) {
-                commitSection.hidden = false;
-
-                commitSection.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start"
-                });
-            }
-
-            if (appShell && window.innerWidth <= 768) {
-                appShell.classList.remove("mobile-sidebar-open");
-            }
-
-
-                        return;
-        }
-
-        // Branch Explorer
-        if (page === "branches") {
-            const branchSection =
-                document.getElementById("branchSection");
-
-            if (branchSection) {
-                branchSection.hidden = false;
-
-                branchSection.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start"
-                });
-            }
-
-            if (appShell && window.innerWidth <= 768) {
-                appShell.classList.remove("mobile-sidebar-open");
-            }
-
-            return;
-        }
-                 // Contributors Explorer
-        if (page === "contributors") {
-            const contributorsSection =
-                document.getElementById("contributorsSection");
-
-            if (contributorsSection) {
-                contributorsSection.hidden = false;
-
-                contributorsSection.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start"
-                });
-            }
-
-            if (appShell && window.innerWidth <= 768) {
-                appShell.classList.remove("mobile-sidebar-open");
-            }
-
-            return;
-        }
-                // Releases Explorer
-        if (page === "releases") {
-            const releasesSection =
-                document.getElementById("releasesSection");
-
-            if (releasesSection) {
-                releasesSection.hidden = false;
-
-                releasesSection.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start"
-                });
-            }
-
-            if (appShell && window.innerWidth <= 768) {
-                appShell.classList.remove("mobile-sidebar-open");
-            }
-
-            return;
-        }
-        // Issues Explorer
-if (page === "issues") {
-    const issuesSection =
-        document.getElementById("issuesSection");
-
-    if (issuesSection) {
-        issuesSection.hidden = false;
-
-        issuesSection.scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
-    }
-
-    if (appShell && window.innerWidth <= 768) {
-        appShell.classList.remove("mobile-sidebar-open");
-    }
-
-    return;
-}
-        // GitHub Actions Explorer
-if (page === "actions") {
-    const actionsSection =
-        document.getElementById("actionsSection");
-
-    if (actionsSection) {
-        actionsSection.hidden = false;
-
-        actionsSection.scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
-    }
-
-    if (appShell && window.innerWidth <= 768) {
-        appShell.classList.remove("mobile-sidebar-open");
-    }
-
-    return;
-}
-        const targetSelector = navigationTargets[page];
-
-        if (!targetSelector) {
-            setText(
-                status,
-                page === "history"
-                    ? "Analysis History is coming soon."
-                    : "Settings is coming soon."
-            );
-            return;
-        }
-
-        const target = document.querySelector(targetSelector);
-
-        if (
-            !target ||
-            target.hidden ||
-            (
-                panel &&
-                panel.hidden &&
-                page !== "dashboard" &&
-                page !== "repositories"
-            )
-        ) {
-            setText(
-                status,
-                "Please connect a repository and run the required analysis first."
-            );
-            return;
-        }
-
-        target.scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
-
-        if (appShell && window.innerWidth <= 768) {
-            appShell.classList.remove("mobile-sidebar-open");
-        }
+        navigateToPage(item.dataset.page, item);
     });
 });
 
 // ========================================
+
 // REVIEW HISTORY
 // ========================================
 

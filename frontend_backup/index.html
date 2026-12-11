@@ -1,0 +1,1565 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#0b1120">
+    <meta name="description" content="CodeRubric - AI-powered GitHub repository analysis and code review platform.">
+
+    <title>CodeRubric | AI Code Intelligence</title>
+
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="app-shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+        <div class="sidebar-brand">
+            <div class="brand-icon">C</div>
+            <div class="brand-details">
+                <h2>CodeRubric</h2>
+                <span>AI Code Intelligence</span>
+            </div>
+        </div>
+
+        <div class="sidebar-label">WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+
+            <button class="nav-item active" data-page="dashboard" type="button">
+                <span class="nav-icon">▦</span>
+                <span class="nav-text">Overview</span>
+            </button>
+
+            <button class="nav-item" data-page="repositories" type="button">
+                <span class="nav-icon">▤</span>
+                <span class="nav-text">Repositories</span>
+            </button>
+            <button class="nav-item" data-page="analytics" type="button">
+                <span class="nav-icon">📊</span>
+                <span class="nav-text">Analytics</span>
+            </button>
+
+            <button class="nav-item" data-page="explorer" type="button">
+                <span class="nav-icon">⌘</span>
+                <span class="nav-text">Code Explorer</span>
+            </button>
+
+            <button class="nav-item" data-page="architecture" type="button">
+                <span class="nav-icon">◇</span>
+                <span class="nav-text">Architecture</span>
+            </button>
+
+            <button class="nav-item" data-page="ai-review" type="button">
+                <span class="nav-icon">✧</span>
+                <span class="nav-text">AI Code Review</span>
+            </button>
+
+            <button class="nav-item" data-page="pull-requests" type="button">
+                <span class="nav-icon">⑂</span>
+                <span class="nav-text">Pull Requests</span>
+            </button>
+
+<button class="nav-item" data-page="commits" type="button">
+    <span class="nav-icon">⌘</span>
+    <span class="nav-text">Commit History</span>
+</button>
+
+<button class="nav-item" data-page="branches" type="button">
+    <span class="nav-icon">⑂</span>
+    <span class="nav-text">Branches</span>
+</button>
+<button class="nav-item" data-page="contributors" type="button">
+    <span class="nav-icon">👥</span>
+    <span class="nav-text">Contributors</span>
+</button>
+
+<button class="nav-item" data-page="releases" type="button">
+    <span class="nav-icon">🚀</span>
+    <span class="nav-text">Releases</span>
+</button> 
+<button class="nav-item" data-page="issues" type="button">
+    <span class="nav-icon">🐛</span>
+    <span class="nav-text">Issues</span>
+</button>
+
+<button class="nav-item" data-page="actions" type="button">
+    <span class="nav-icon">⚙️</span>
+    <span class="nav-text">GitHub Actions</span>
+</button>
+
+            <button class="nav-item" data-page="review-history" type="button">
+                <span class="nav-icon">◷</span>
+                <span class="nav-text">Review History</span>
+            </button>
+
+            <button class="nav-item" data-page="history" type="button">
+                <span class="nav-icon">◷</span>
+                <span class="nav-text">Analysis History</span>
+            </button>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <div class="sidebar-label">PREFERENCES</div>
+
+            <button class="nav-item" data-page="settings" type="button">
+                <span class="nav-icon">⚙</span>
+                <span class="nav-text">Settings</span>
+            </button>
+
+            <div class="sidebar-footer">
+                <div class="brand-icon small">C</div>
+                <div>
+                    <strong>CodeRubric</strong>
+                    <span>Developer Workspace</span>
+                </div>
+            </div>
+
+        </div>
+
+    </aside>
+
+    <!-- MAIN APPLICATION -->
+    <div class="app-main">
+
+        <!-- TOPBAR -->
+        <header class="topbar">
+
+            <button
+                id="sidebarToggle"
+                class="sidebar-toggle"
+                type="button"
+                aria-label="Toggle sidebar">
+                ☰
+            </button>
+
+            <div class="topbar-title">
+                <span>Developer Workspace</span>
+            </div>
+
+            <div class="topbar-right">
+                <span class="system-indicator"></span>
+                <span>AI Services</span>
+            </div>
+
+        </header>
+
+        <main>
+
+            <!-- DASHBOARD HERO -->
+            <section class="hero" id="dashboardSection">
+
+                <div class="hero-label">
+                    AI-POWERED REPOSITORY INTELLIGENCE
+                </div>
+
+                <h1>Understand Your GitHub Repository</h1>
+
+                <p>
+                    Analyze your repository, explore its architecture
+                    and discover code quality issues using AI.
+                </p>
+
+            </section>
+
+            <!-- REPOSITORY CONNECTION -->
+            <section class="repository-connect" id="repositoryConnect">
+
+                <div class="section-heading">
+
+                    <div>
+                        <h2>Connect Repository</h2>
+                        <p>Enter a public GitHub repository URL to begin.</p>
+                    </div>
+
+                    <span class="connection-badge">
+                        <span class="system-indicator"></span>
+                        Ready to connect
+                    </span>
+
+                </div>
+
+                <div class="repository-input">
+
+                    <input
+                        type="url"
+                        id="repoUrl"
+                        placeholder="https://github.com/owner/repository"
+                        autocomplete="url"
+                    >
+
+                    <button id="analyzeBtn" type="button">
+                        Connect Repository →
+                    </button>
+
+                </div>
+
+                <p id="status" aria-live="polite">
+                    Enter a public GitHub repository URL.
+                </p>
+
+            </section>
+
+            <!-- CONNECTED REPOSITORY WORKSPACE -->
+            <section id="repositoryPanel" hidden>
+
+                <div class="section-heading">
+
+                    <div>
+                        <h2>Repository Information</h2>
+                        <p>Details retrieved from GitHub.</p>
+                    </div>
+
+                    <span class="connection-badge">
+                        Repository connected
+                    </span>
+
+                </div>
+
+                <div class="repository-card">
+
+                    <div class="repository-card-header">
+
+                        <div>
+                            <h3 id="repoName"></h3>
+                            <p id="repoDescription"></p>
+                        </div>
+
+                        <a
+                            id="repoLink"
+                            href="#"
+                            target="_blank"
+                            rel="noopener noreferrer">
+                            View on GitHub ↗
+                        </a>
+
+                    </div>
+
+                    <div class="repository-details">
+
+                        <div>
+                            <span>Owner</span>
+                            <strong id="repoOwner"></strong>
+                        </div>
+
+                        <div>
+                            <span>Language</span>
+                            <strong id="repoLanguage"></strong>
+                        </div>
+
+                        <div>
+                            <span>Default Branch</span>
+                            <strong id="repoBranch"></strong>
+                        </div>
+
+                        <div>
+                            <span>Stars</span>
+                            <strong id="repoStars"></strong>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- ANALYSIS OPTIONS -->
+                <section class="analysis-section">
+
+                    <div class="section-heading">
+                        <div>
+                            <h2>Choose Your Analysis</h2>
+                            <p>Select what you want CodeRubric to inspect.</p>
+                        </div>
+                    </div>
+
+                    <div class="analysis-options">
+
+                        <button id="repositoryAnalysis" type="button">
+                            <span class="analysis-icon">✧</span>
+
+                            <span>
+                                <strong>Analyze Repository</strong>
+                                <small>Explore architecture and code quality</small>
+                            </span>
+
+                            <span class="analysis-arrow">→</span>
+                        </button>
+
+                        <button id="pullRequestAnalysis" type="button">
+                            <span class="analysis-icon">⑂</span>
+
+                            <span>
+                                <strong>Analyze Pull Request</strong>
+                                <small>Review GitHub pull request changes</small>
+                            </span>
+
+                            <span class="analysis-arrow">→</span>
+                        </button>
+
+                    </div>
+
+                </section>
+
+                <!-- ANALYTICS DASHBOARD -->
+                <section
+                    class="analytics-section"
+                    id="analyticsSection"
+                    hidden>
+
+                    <div class="section-heading">
+                        <div>
+                            <span class="section-eyebrow">REPOSITORY INSIGHTS</span>
+                            <h2>Analytics Dashboard</h2>
+                            <p>Understand your repository using real GitHub data.</p>
+                        </div>
+                    </div>
+
+                    <div class="analytics-stats">
+
+                        <div class="analytics-card">
+                            <span>Total Files</span>
+                            <h3 id="analyticsTotalFiles">0</h3>
+                            <small>Files in repository</small>
+                        </div>
+
+                        <div class="analytics-card">
+                            <span>Files Inspected</span>
+                            <h3 id="analyticsInspectedFiles">0</h3>
+                            <small>Files analyzed by CodeRubric</small>
+                        </div>
+
+                        <div class="analytics-card">
+                            <span>Languages</span>
+                            <h3 id="analyticsLanguages">0</h3>
+                            <small>Detected programming languages</small>
+                        </div>
+
+                        <div class="analytics-card">
+                            <span>API Routes</span>
+                            <h3 id="analyticsApiRoutes">0</h3>
+                            <small>Detected API endpoints</small>
+                        </div>
+
+                    </div>
+
+                    <div class="analytics-charts">
+
+                        <div class="analytics-chart-card">
+                            <h3>Programming Language Distribution</h3>
+                            <canvas id="languageChart"></canvas>
+                        </div>
+
+                        <div class="analytics-chart-card">
+                            <h3>Technology Overview</h3>
+                            <div id="technologyOverview"></div>
+                        </div>
+
+                                        </div>
+
+                    <!-- REVIEW ANALYTICS -->
+                    <div class="review-analytics">
+
+                        <div class="section-heading">
+                            <div>
+                                <span class="section-eyebrow">CODE REVIEW INSIGHTS</span>
+                                <h2>Review Analytics</h2>
+                                <p>Track code quality and review activity using saved reviews.</p>
+                            </div>
+                        </div>
+
+                        <div class="analytics-stats">
+
+                            <div class="analytics-card">
+                                <span>Total Reviews</span>
+                                <h3 id="reviewAnalyticsTotal">0</h3>
+                                <small>Saved code reviews</small>
+                            </div>
+
+                            <div class="analytics-card">
+                                <span>Repositories Analyzed</span>
+                                <h3 id="reviewAnalyticsRepositories">0</h3>
+                                <small>Unique repositories reviewed</small>
+                            </div>
+
+                            <div class="analytics-card">
+                                <span>Average Quality Score</span>
+                                <h3 id="reviewAnalyticsScore">0</h3>
+                                <small>Out of 100</small>
+                            </div>
+
+                            <div class="analytics-card">
+                                <span>Total Findings</span>
+                                <h3 id="reviewAnalyticsFindings">0</h3>
+                                <small>Issues and suggestions detected</small>
+                            </div>
+
+                        </div>
+
+                        <div class="analytics-charts">
+
+                            <div class="analytics-chart-card">
+                                <h3>Finding Severity Distribution</h3>
+                                <canvas id="severityChart"></canvas>
+                            </div>
+
+                            <div class="analytics-chart-card">
+                                <h3>Review Activity</h3>
+                                <canvas id="reviewActivityChart"></canvas>
+                            </div>
+
+                        </div>
+
+                        <div class="analytics-chart-card">
+                            <h3>Repository Quality Comparison</h3>
+                            <div id="analyticsRepositoryList"></div>
+                        </div>
+
+                        <p id="reviewAnalyticsStatus" class="analytics-status">
+                            Review analytics will appear when data is loaded.
+                        </p>
+
+                    </div>
+                    <!-- END REVIEW ANALYTICS -->
+
+                </section>
+
+                <!-- AI CODE QUALITY REVIEW -->
+                <section
+                    class="quality-section"
+                    id="qualitySection"
+                    hidden>
+
+                    <div class="section-heading">
+                        <div>
+                            <span class="section-eyebrow">AI CODE INSPECTION</span>
+                            <h2>Code Quality &amp; Security Review</h2>
+                            <p>AI-powered inspection of actual repository source code.</p>
+                        </div>
+                    </div>
+
+                    <div class="quality-action">
+
+                        <button
+                            id="runCodeReviewBtn"
+                            class="primary-btn"
+                            type="button">
+                            <span>✦</span>
+                            Run AI Code Review
+                        </button>
+
+                        <p id="qualityReviewStatus" aria-live="polite">
+                            Ready to analyze your repository.
+                        </p>
+
+                    </div>
+
+                    <div class="quality-summary">
+
+                        <div class="quality-score-card">
+                            <span>Code Quality Score</span>
+                            <h3 id="qualityScore">--</h3>
+                            <small id="qualityScoreLabel">Awaiting analysis</small>
+                        </div>
+
+                        <div class="quality-stat">
+                            <span>Critical Issues</span>
+                            <h3 id="criticalIssues">0</h3>
+                        </div>
+
+                        <div class="quality-stat">
+                            <span>Warnings</span>
+                            <h3 id="warningIssues">0</h3>
+                        </div>
+
+                        <div class="quality-stat">
+                            <span>Suggestions</span>
+                            <h3 id="suggestionIssues">0</h3>
+                        </div>
+
+                    </div>
+
+                    <div class="quality-results-card">
+                        <h3>Review Findings</h3>
+
+                        <div id="qualityFindings">
+                            <p>Run an AI review to see findings.</p>
+                        </div>
+                    </div>
+
+                </section>
+
+                <!-- REPOSITORY EXPLORER -->
+                <section id="treeExplorer" hidden>
+
+                    <div class="section-heading">
+                        <div>
+                            <h2>Repository Explorer</h2>
+                            <p>Explore folders and inspect actual source files.</p>
+                        </div>
+                    </div>
+
+                    <div class="tree-summary">
+
+                        <div class="tree-stat">
+                            <span>Files</span>
+                            <h3 id="totalFiles">0</h3>
+                        </div>
+
+                        <div class="tree-stat">
+                            <span>Folders</span>
+                            <h3 id="totalFolders">0</h3>
+                        </div>
+
+                    </div>
+
+                    <div class="tree-layout">
+
+                        <div class="folder-panel">
+                            <h3>Project Structure</h3>
+                            <div id="treeContainer"></div>
+                        </div>
+
+                    </div>
+
+                    <section id="fileViewer" class="file-viewer" hidden>
+
+                        <div class="file-viewer-header">
+                            <div>
+                                <h3 id="selectedFileName">Select a file</h3>
+                                <p id="selectedFilePath"></p>
+                            </div>
+
+                            <span id="fileSize"></span>
+                        </div>
+
+                        <pre><code id="fileContent">Click a file to view its source code.</code></pre>
+
+                    </section>
+
+                    <p id="treeStatus" aria-live="polite"></p>
+
+                </section>
+
+                <!-- ARCHITECTURE ANALYSIS -->
+                <section id="architectureResults" hidden>
+
+                    <div class="section-heading">
+                        <div>
+                            <h2>Repository Architecture</h2>
+                            <p>Technologies and components detected from repository source files.</p>
+                        </div>
+                    </div>
+
+                    <div class="architecture-grid">
+
+                        <div class="architecture-card">
+                            <h3>Frontend Technologies</h3>
+                            <div id="frontendTech"></div>
+                        </div>
+
+                        <div class="architecture-card">
+                            <h3>Backend Technologies</h3>
+                            <div id="backendTech"></div>
+                        </div>
+
+                        <div class="architecture-card">
+                            <h3>Databases</h3>
+                            <div id="databaseTech"></div>
+                        </div>
+
+                        <div class="architecture-card">
+                            <h3>Frameworks</h3>
+                            <div id="frameworkTech"></div>
+                        </div>
+
+                    </div>
+
+                    <div class="architecture-card">
+                        <h3>Programming Languages</h3>
+                        <div id="languageTech"></div>
+                    </div>
+
+                    <div class="architecture-card">
+                        <h3>Main Entry Points</h3>
+                        <div id="entryPoints"></div>
+                    </div>
+
+                    <div class="architecture-card">
+                        <h3>Detected API Routes</h3>
+                        <div id="apiRoutes"></div>
+                    </div>
+
+                    <div class="architecture-card">
+                        <h3>Backend Components</h3>
+                        <div id="backendComponents"></div>
+                    </div>
+
+                    <div class="architecture-card">
+                        <h3>Database Connection Files</h3>
+                        <div id="databaseFiles"></div>
+                    </div>
+
+                    <div class="architecture-card">
+                        <h3>Component Relationships</h3>
+                        <div id="componentRelationships"></div>
+                    </div>
+
+                    <div class="architecture-card">
+                        <h3>Repository Architecture Diagram</h3>
+                        <div id="architectureDiagram">
+                            <p class="architecture-empty">Architecture diagram will appear here.</p>
+                        </div>
+                    </div>
+
+                    <p id="architectureStatus" aria-live="polite"></p>
+
+                </section>
+
+                <!-- GEMINI AI REPOSITORY ANALYSIS -->
+                <section
+                    id="aiAnalysisResults"
+                    class="ai-analysis-section"
+                    hidden>
+
+                    <div class="section-heading">
+                        <div>
+                            <h2>AI Repository Analysis</h2>
+                            <p>AI-generated insights based on inspected repository source files.</p>
+                        </div>
+
+                        <span class="ai-badge">✧ Powered by Gemini</span>
+                    </div>
+
+                    <p id="aiAnalysisStatus" aria-live="polite"></p>
+                    <p id="aiAnalysisFiles"></p>
+
+                    <div id="aiAnalysisContent" class="ai-analysis-content"></div>
+
+                </section>
+
+                <!-- AI PULL REQUEST REVIEW DASHBOARD -->
+                <section
+                    id="prSection"
+                    class="pr-dashboard"
+                    hidden>
+
+                    <div class="pr-heading">
+
+                        <div>
+                            <span class="section-eyebrow">
+                                INTELLIGENT CODE INSPECTION
+                            </span>
+
+                            <h2>AI Pull Request Review</h2>
+
+                            <p>
+                                Analyze GitHub pull request changes with Gemini AI.
+                                Discover bugs, security risks and code quality issues.
+                            </p>
+                        </div>
+
+                        <div class="pr-ai-badge">
+                            ✦ Gemini Powered
+                        </div>
+
+                    </div>
+                    <!-- AUTOMATED PULL REQUEST DISCOVERY -->
+<div class="pr-discovery-card">
+
+    <div class="pr-card-title">
+        <div class="pr-icon">⑂</div>
+
+        <div>
+            <h3>Discover Repository Pull Requests</h3>
+            <p>Automatically fetch pull requests from your GitHub repository.</p>
+        </div>
+    </div>
+
+    <div class="pr-discovery-controls">
+
+        <div class="pr-field">
+            <label for="prDiscoveryRepoUrl">GitHub Repository URL</label>
+            <input
+                type="url"
+                id="prDiscoveryRepoUrl"
+                placeholder="https://github.com/owner/repository"
+            >
+        </div>
+
+        <button
+            type="button"
+            id="loadPullRequests"
+            class="pr-review-btn">
+            Load Pull Requests →
+        </button>
+
+    </div>
+
+    <div class="pr-filter-row">
+        <button type="button" class="pr-filter active" data-pr-state="open">
+            Open
+        </button>
+
+        <button type="button" class="pr-filter" data-pr-state="closed">
+            Closed
+        </button>
+
+        <button type="button" class="pr-filter" data-pr-state="all">
+            All
+        </button>
+
+        <span id="prDiscoveryCount">No pull requests loaded</span>
+    </div>
+
+    <p
+        id="prDiscoveryStatus"
+        class="pr-status"
+        aria-live="polite">
+        Enter a repository URL to discover its pull requests.
+    </p>
+
+    <div id="prDiscoveryList" class="pr-discovery-list"></div>
+
+</div>
+<!-- END AUTOMATED PULL REQUEST DISCOVERY -->
+
+                    <!-- PR INPUT -->
+                    <div class="pr-input-card">
+
+                        <div class="pr-card-title">
+                            <div class="pr-icon">⑂</div>
+
+                            <div>
+                                <h3>Review a Pull Request</h3>
+                                <p>Provide the repository and pull request number.</p>
+                            </div>
+                        </div>
+
+                        <div class="pr-form-grid">
+
+                            <div class="pr-field">
+                                <label for="prRepoUrl">GitHub Repository URL</label>
+
+                                <input
+                                    type="url"
+                                    id="prRepoUrl"
+                                    placeholder="https://github.com/owner/repository"
+                                    autocomplete="url"
+                                >
+
+                                <small>Example: https://github.com/microsoft/vscode</small>
+                            </div>
+
+                            <div class="pr-field">
+                                <label for="prNumber">Pull Request Number</label>
+
+                                <input
+                                    type="number"
+                                    id="prNumber"
+                                    min="1"
+                                    placeholder="350844"
+                                >
+
+                                <small>Enter a valid pull request number.</small>
+                            </div>
+
+                        </div>
+
+                        <div class="pr-action-row">
+
+                            <button
+                                id="continuePR"
+                                class="pr-review-btn"
+                                type="button">
+
+                                <span>✦</span>
+                                Review Pull Request
+                                <span>→</span>
+
+                            </button>
+
+                            <span class="pr-secure-note">
+                                <span class="system-indicator"></span>
+                                GitHub API · Gemini AI
+                            </span>
+
+                        </div>
+
+                        <p
+                            id="prReviewStatus"
+                            class="pr-status"
+                            aria-live="polite">
+                            Ready to review a pull request.
+                        </p>
+
+                    </div>
+
+                    <!-- REVIEW RESULTS -->
+                    <div id="prResults" hidden>
+
+                        <div class="pr-result-header">
+
+                            <div>
+                                <span class="section-eyebrow">ANALYSIS RESULTS</span>
+                                <h2>Pull Request Quality Report</h2>
+                                <p id="prRepositoryName">Repository review results</p>
+                            </div>
+
+                            <span class="pr-completed-badge">
+                                <span class="system-indicator"></span>
+                                Review completed
+                            </span>
+
+                        </div>
+
+                        <!-- SCORE AND ISSUE SUMMARY -->
+                        <div class="pr-metrics-grid">
+
+                            <div class="pr-score-card">
+
+                                <div class="pr-score-content">
+
+                                    <span>AI Quality Score</span>
+
+                                    <div class="pr-score-number">
+                                        <strong id="prQualityScore">--</strong>
+                                        <span>/100</span>
+                                    </div>
+
+                                    <p id="prScoreLabel">Awaiting review</p>
+
+                                </div>
+
+                                <div class="pr-score-ring" id="prScoreRing">
+                                    <div class="pr-ring-inner">
+                                        <span>AI</span>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <div class="pr-metric-card critical">
+                                <div class="pr-metric-icon">!</div>
+                                <span>Critical Issues</span>
+                                <strong id="prCriticalCount">0</strong>
+                                <small>High-priority findings</small>
+                            </div>
+
+                            <div class="pr-metric-card warning">
+                                <div class="pr-metric-icon">⚠</div>
+                                <span>Warnings</span>
+                                <strong id="prWarningCount">0</strong>
+                                <small>Issues requiring attention</small>
+                            </div>
+
+                            <div class="pr-metric-card suggestion">
+                                <div class="pr-metric-icon">✧</div>
+                                <span>Suggestions</span>
+                                <strong id="prSuggestionCount">0</strong>
+                                <small>Improvement opportunities</small>
+                            </div>
+
+                        </div>
+
+                        <!-- REVIEW OVERVIEW -->
+                        <div class="pr-overview-grid">
+
+                            <div class="pr-summary-card">
+
+                                <div class="pr-card-heading">
+                                    <div>
+                                        <span class="section-eyebrow">GEMINI INSIGHTS</span>
+                                        <h3>AI Review Summary</h3>
+                                    </div>
+
+                                    <span class="pr-summary-icon">✧</span>
+                                </div>
+
+                                <p id="prReviewSummary">
+                                    Your AI review summary will appear here.
+                                </p>
+
+                            </div>
+
+                            <div class="pr-files-card">
+
+                                <div class="pr-card-heading">
+                                    <div>
+                                        <span class="section-eyebrow">CHANGE ANALYSIS</span>
+                                        <h3>Files Inspected</h3>
+                                    </div>
+                                </div>
+
+                                <div class="pr-file-stat">
+                                    <strong id="prFilesReviewed">0</strong>
+                                    <span>Files reviewed by Gemini</span>
+                                </div>
+
+                                <div class="pr-file-stat">
+                                    <strong id="prFilesReceived">0</strong>
+                                    <span>Files received from GitHub</span>
+                                </div>
+
+                                <div class="pr-file-stat">
+                                    <strong id="prFilesSkipped">0</strong>
+                                    <span>Files without text patches</span>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <!-- FINDINGS -->
+                        <div class="pr-findings-card">
+
+                            <div class="pr-findings-heading">
+                                <div>
+                                    <span class="section-eyebrow">DETAILED INSPECTION</span>
+                                    <h3>Review Findings</h3>
+                                    <p>Issues and recommendations identified by Gemini.</p>
+                                </div>
+
+                                <span
+                                    class="pr-findings-total"
+                                    id="prTotalFindings">
+                                    0 findings
+                                </span>
+                            </div>
+
+                            <div id="prFindingsList">
+
+                                <div class="pr-empty-state">
+                                    <div>✓</div>
+                                    <h3>No issues detected</h3>
+                                    <p>No review findings are available.</p>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </section>
+                <!-- END OF PULL REQUEST DASHBOARD -->
+
+<!-- GITHUB COMMIT HISTORY EXPLORER -->
+<section id="commitSection" class="commit-dashboard" hidden>
+
+    <div class="commit-heading">
+        <h2>Commit History Explorer</h2>
+        <p>Explore the latest commits from any public GitHub repository.</p>
+    </div>
+
+    <div class="commit-search-card">
+        <div class="commit-field">
+            <label for="commitRepoUrl">GitHub Repository URL</label>
+            <input type="url" id="commitRepoUrl"
+                placeholder="https://github.com/owner/repository">
+        </div>
+
+        <div class="commit-field">
+            <label for="commitBranch">Branch (optional)</label>
+            <input type="text" id="commitBranch" placeholder="main">
+        </div>
+
+        <button type="button" id="loadCommitsButton">
+            Load Commit History →
+        </button>
+    </div>
+
+    <p id="commitStatus" aria-live="polite">
+        Enter a repository URL to explore its commits.
+    </p>
+
+    <div class="commit-summary">
+        <span id="commitRepositoryName">No repository selected</span>
+        <span id="commitCount">0 commits</span>
+    </div>
+
+    <div id="commitList" class="commit-list"></div>
+
+</section>
+
+<!-- END GITHUB COMMIT HISTORY EXPLORER -->
+
+
+<!-- ========================================
+     GITHUB BRANCH EXPLORER
+======================================== -->
+
+<section id="branchSection" class="branch-dashboard" hidden>
+
+    <div class="branch-heading">
+
+        <div class="branch-heading-icon">⑂</div>
+
+        <div>
+            <span class="branch-eyebrow">GITHUB REPOSITORY TOOLS</span>
+            <h2>Branch Explorer</h2>
+            <p>Explore branches, identify protected branches and inspect the latest commits.</p>
+        </div>
+
+    </div>
+
+    <!-- Repository Search -->
+
+    <div class="branch-search-card">
+
+        <div class="branch-field">
+
+            <label for="branchRepoUrl">
+                GitHub Repository URL
+            </label>
+
+            <input
+                type="url"
+                id="branchRepoUrl"
+                placeholder="https://github.com/owner/repository"
+            >
+
+        </div>
+
+        <button type="button" id="loadBranchesButton">
+            <span>⑂</span>
+            Load Branches →
+        </button>
+
+    </div>
+
+    <!-- Status -->
+
+    <p id="branchStatus" aria-live="polite">
+        Enter a GitHub repository URL to explore its branches.
+    </p>
+
+    <!-- Repository Summary -->
+
+    <div class="branch-summary">
+
+        <div class="branch-summary-info">
+            <span class="branch-summary-icon">⌘</span>
+
+            <div>
+                <small>SELECTED REPOSITORY</small>
+                <h3 id="branchRepositoryName">
+                    No repository selected
+                </h3>
+            </div>
+        </div>
+
+        <div class="branch-total-box">
+            <strong id="branchCount">0</strong>
+            <span>Total branches</span>
+        </div>
+
+    </div>
+
+    <!-- Branch List Heading -->
+
+    <div class="branch-list-heading">
+
+        <div>
+            <h3>Repository Branches</h3>
+            <p>Latest branch information from GitHub</p>
+        </div>
+
+        <span class="branch-live-label">
+            <span></span>
+            LIVE GITHUB DATA
+        </span>
+
+    </div>
+
+    <!-- Branch Cards -->
+
+    <div id="branchList" class="branch-list"></div>
+
+</section>
+
+<!-- END GITHUB BRANCH EXPLORER -->
+
+<!-- ========================================
+     GITHUB CONTRIBUTORS EXPLORER
+======================================== -->
+
+<section id="contributorsSection" class="contributors-dashboard" hidden>
+
+    <div class="contributors-heading">
+
+        <div class="contributors-heading-icon">👥</div>
+
+        <div>
+            <span class="contributors-eyebrow">GITHUB REPOSITORY TOOLS</span>
+            <h2>Contributors Explorer</h2>
+            <p>Discover the people who help build and improve a project.</p>
+        </div>
+
+    </div>
+
+    <!-- Repository Search -->
+
+    <div class="contributors-search-card">
+
+        <div class="contributors-field">
+
+            <label for="contributorsRepoUrl">
+                GitHub Repository URL
+            </label>
+
+            <input
+                type="url"
+                id="contributorsRepoUrl"
+                placeholder="https://github.com/owner/repository"
+            >
+
+        </div>
+
+        <button type="button" id="loadContributorsButton">
+            <span>👥</span>
+            Find Contributors →
+        </button>
+
+    </div>
+
+    <!-- Status -->
+
+    <p id="contributorsStatus" aria-live="polite">
+        Enter a GitHub repository URL to discover its contributors.
+    </p>
+
+    <!-- Summary -->
+
+    <div class="contributors-summary">
+
+        <div>
+            <small>SELECTED REPOSITORY</small>
+            <h3 id="contributorsRepositoryName">No repository selected</h3>
+        </div>
+
+        <div class="contributors-total-box">
+            <strong id="contributorsCount">0</strong>
+            <span>Contributors shown</span>
+        </div>
+
+    </div>
+
+    <!-- Contributor List -->
+
+    <div class="contributors-list-heading">
+        <div>
+            <h3>People Behind This Project</h3>
+            <p>See who has contributed code to this repository.</p>
+        </div>
+    </div>
+
+    <div id="contributorsList" class="contributors-list"></div>
+
+    <p class="contributors-note">
+        GitHub displays up to 100 contributors in this view.
+    </p>
+
+</section>
+
+<!-- END GITHUB CONTRIBUTORS EXPLORER -->
+
+<!-- ========================================
+     GITHUB RELEASES EXPLORER
+======================================== -->
+
+<section id="releasesSection" class="releases-dashboard" hidden>
+
+    <div class="releases-heading">
+
+        <div class="releases-heading-icon">🚀</div>
+
+        <div>
+            <span class="releases-eyebrow">GITHUB REPOSITORY TOOLS</span>
+            <h2>Releases Explorer</h2>
+            <p>Explore published versions, updates and downloadable files of a project.</p>
+        </div>
+
+    </div>
+
+    <!-- Repository Search -->
+
+    <div class="releases-search-card">
+
+        <div class="releases-field">
+
+            <label for="releasesRepoUrl">
+                GitHub Repository URL
+            </label>
+
+            <input
+                type="url"
+                id="releasesRepoUrl"
+                placeholder="https://github.com/owner/repository"
+            >
+
+        </div>
+
+        <button type="button" id="loadReleasesButton">
+            🚀 Find Releases →
+        </button>
+
+    </div>
+
+    <!-- Status -->
+
+    <p id="releasesStatus" aria-live="polite">
+        Enter a GitHub repository URL to explore its releases.
+    </p>
+
+    <!-- Summary -->
+
+    <div class="releases-summary">
+
+        <div>
+            <small>SELECTED REPOSITORY</small>
+            <h3 id="releasesRepositoryName">No repository selected</h3>
+        </div>
+
+        <div class="releases-total-box">
+            <strong id="releasesCount">0</strong>
+            <span>Releases found</span>
+        </div>
+
+    </div>
+
+    <!-- Release List -->
+
+    <div class="releases-list-heading">
+        <div>
+            <h3>Published Versions</h3>
+            <p>See what changed in each version of this project.</p>
+        </div>
+    </div>
+
+    <div id="releasesList" class="releases-list"></div>
+
+    <p class="releases-note">
+        Release information and download links are provided by GitHub.
+    </p>
+
+</section>
+
+<!-- END GITHUB RELEASES EXPLORER -->
+<!-- ============================================================
+     GITHUB ISSUES EXPLORER
+============================================================ -->
+
+<section id="issuesSection" class="issues-dashboard" hidden>
+
+    <div class="issues-heading">
+        <span class="issues-eyebrow">GITHUB REPOSITORY TOOLS</span>
+        <h2>GitHub Issues Explorer</h2>
+        <p>
+            View problems, bug reports, and feature requests
+            reported by people working on this repository.
+        </p>
+    </div>
+
+    <div class="issues-search-card">
+
+        <div class="issues-field">
+            <label for="issuesRepoUrl">GitHub Repository URL</label>
+
+            <input
+                type="url"
+                id="issuesRepoUrl"
+                placeholder="https://github.com/owner/repository"
+            >
+        </div>
+
+        <button type="button" id="loadIssuesButton">
+            Find Issues
+        </button>
+
+        <p id="issuesStatus" role="status">
+            Enter a public GitHub repository URL to view its issues.
+        </p>
+
+    </div>
+
+    <div class="issues-summary" id="issuesSummary" hidden>
+
+        <div>
+            <span>REPOSITORY</span>
+            <h3 id="issuesRepositoryName">-</h3>
+        </div>
+
+        <div class="issues-total-box">
+            <strong id="issuesCount">0</strong>
+            <span>Issues found</span>
+        </div>
+
+    </div>
+
+    <div class="issues-results" id="issuesResults" hidden>
+
+        <div class="issues-list-heading">
+            <div>
+                <h3>Repository Issues</h3>
+                <p>Explore reported problems and requests.</p>
+            </div>
+
+            <div class="issues-filters">
+                <button
+                    type="button"
+                    class="issue-filter active"
+                    data-issue-state="all"
+                >
+                    All
+                </button>
+
+                <button
+                    type="button"
+                    class="issue-filter"
+                    data-issue-state="open"
+                >
+                    Open
+                </button>
+
+                <button
+                    type="button"
+                    class="issue-filter"
+                    data-issue-state="closed"
+                >
+                    Closed
+                </button>
+            </div>
+        </div>
+
+        <div id="issuesList" class="issues-list"></div>
+
+    </div>
+
+    <div class="issues-note">
+        <strong>What are GitHub Issues?</strong>
+        <p>
+            Issues are reports where developers discuss bugs,
+            suggest improvements, and request new features.
+            Select an issue to read the full discussion on GitHub.
+        </p>
+    </div>
+
+</section>
+
+<!-- END GITHUB ISSUES EXPLORER -->
+
+<!-- ============================================================
+     GITHUB ACTIONS EXPLORER
+============================================================ -->
+
+<section id="actionsSection" class="actions-dashboard" hidden>
+
+    <div class="actions-hero">
+        <div>
+            <span class="actions-eyebrow">AUTOMATION & CI/CD</span>
+            <h2>GitHub Actions</h2>
+            <p>
+                Monitor automated tests, builds and deployments
+                running in your GitHub repository.
+            </p>
+        </div>
+        <div class="actions-hero-icon">⚙️</div>
+    </div>
+
+    <div class="actions-search-card">
+        <label for="actionsRepoUrl">GitHub Repository URL</label>
+
+        <div class="actions-search-row">
+            <input
+                type="url"
+                id="actionsRepoUrl"
+                placeholder="https://github.com/owner/repository"
+            >
+
+            <button type="button" id="loadActionsButton">
+                Load Workflows
+            </button>
+        </div>
+
+        <p id="actionsStatus" role="status">
+            Enter a public GitHub repository URL to monitor its workflows.
+        </p>
+    </div>
+
+    <div id="actionsOverview" class="actions-overview" hidden>
+
+        <div class="actions-repo-heading">
+            <div>
+                <span>CONNECTED REPOSITORY</span>
+                <h3 id="actionsRepositoryName">-</h3>
+            </div>
+            <span class="actions-live-indicator">● GitHub Data</span>
+        </div>
+
+        <div class="actions-stats-grid">
+
+            <div class="actions-stat-card">
+                <span>Workflows</span>
+                <strong id="actionsWorkflowCount">0</strong>
+                <small>Configured workflows</small>
+            </div>
+
+            <div class="actions-stat-card">
+                <span>Total Runs</span>
+                <strong id="actionsRunCount">0</strong>
+                <small>Runs reported by GitHub</small>
+            </div>
+
+            <div class="actions-stat-card">
+                <span>Successful</span>
+                <strong id="actionsSuccessCount">0</strong>
+                <small>Successful recent runs</small>
+            </div>
+
+            <div class="actions-stat-card">
+                <span>Failed</span>
+                <strong id="actionsFailedCount">0</strong>
+                <small>Failed recent runs</small>
+            </div>
+
+        </div>
+
+        <div class="actions-content-grid">
+
+            <div class="actions-panel">
+                <div class="actions-panel-heading">
+                    <div>
+                        <h3>Workflow Library</h3>
+                        <p>Automation configured in this repository.</p>
+                    </div>
+                    <span id="actionsWorkflowBadge">0 Workflows</span>
+                </div>
+
+                <div id="actionsWorkflowList" class="actions-workflow-list"></div>
+            </div>
+
+            <div class="actions-panel">
+                <div class="actions-panel-heading">
+                    <div>
+                        <h3>Recent Activity</h3>
+                        <p>Latest workflow executions.</p>
+                    </div>
+                    <span id="actionsRunsBadge">0 Runs</span>
+                </div>
+
+                <div class="actions-filter-row">
+                    <button type="button" class="actions-filter active"
+                        data-actions-filter="all">All</button>
+                    <button type="button" class="actions-filter"
+                        data-actions-filter="success">Success</button>
+                    <button type="button" class="actions-filter"
+                        data-actions-filter="failure">Failed</button>
+                    <button type="button" class="actions-filter"
+                        data-actions-filter="running">Running</button>
+                </div>
+
+                <div id="actionsRunList" class="actions-run-list"></div>
+            </div>
+
+        </div>
+
+        <div class="actions-note">
+            <strong>What are GitHub Actions?</strong>
+            <p>
+                GitHub Actions automatically runs tasks such as testing,
+                building and deploying code whenever repository events occur.
+                Select a workflow run to inspect its details on GitHub.
+            </p>
+        </div>
+
+    </div>
+
+</section>
+
+<!-- END GITHUB ACTIONS EXPLORER -->
+
+
+
+            </section>
+            <!-- END OF REPOSITORY PANEL -->
+
+
+            <!-- INDEPENDENT REVIEW HISTORY -->
+            <section
+                id="reviewHistorySection"
+                class="review-history"
+                hidden>
+
+                <div class="section-heading">
+
+                    <div>
+                        <span class="section-eyebrow">PULL REQUESTS</span>
+                        <h2>Review History</h2>
+                        <p>Saved AI reviews from your pull requests.</p>
+                    </div>
+
+                </div>
+
+                <p id="historyStatus" aria-live="polite">
+                    Loading review history…
+                </p>
+
+                <div class="analytics-stats">
+
+                    <div class="analytics-card">
+                        <span>Total reviews</span>
+                        <h3 id="historyTotal">0</h3>
+                    </div>
+
+                    <div class="analytics-card">
+                        <span>Average score</span>
+                        <h3 id="historyAverage">—</h3>
+                    </div>
+
+                    <div class="analytics-card">
+                        <span>Critical issues</span>
+                        <h3 id="historyCritical">0</h3>
+                    </div>
+
+                    <div class="analytics-card">
+                        <span>Warnings</span>
+                        <h3 id="historyWarnings">0</h3>
+                    </div>
+
+                </div>
+
+                <div id="historyRows"></div>
+
+                <article
+                    id="historyDetail"
+                    class="pr-findings-card"
+                    hidden>
+                </article>
+
+            </section>
+            <!-- END OF REVIEW HISTORY -->
+
+        </main>
+
+        <!-- FOOTER -->
+        <footer class="app-footer">
+            <p>CodeRubric · AI-Powered Repository Intelligence</p>
+        </footer>
+
+    </div>
+
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>
