@@ -281,102 +281,197 @@ function renderComponentRelationships(relationships) {
 // ARCHITECTURE DIAGRAM
 // ========================================
 
+
 function renderArchitectureDiagram(architecture) {
     const container = document.getElementById("architectureDiagram");
 
     if (!container) return;
 
     container.replaceChildren();
-
     architecture = architecture || {};
-
-    const layers = [
-        {
-            title: "Frontend Layer",
-            items: architecture.frontend || [],
-            color: "#2563eb"
-        },
-        {
-            title: "Backend Layer",
-            items: architecture.backend || [],
-            color: "#7c3aed"
-        },
-        {
-            title: "Database Layer",
-            items: architecture.databases || [],
-            color: "#059669"
-        }
-    ];
 
     const svgNS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(svgNS, "svg");
 
-    svg.setAttribute("viewBox", "0 0 700 460");
+    svg.setAttribute("viewBox", "0 0 900 500");
     svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", "Repository architecture diagram");
+    svg.setAttribute(
+        "aria-label",
+        "CodeRubric architecture: frontend communicates with FastAPI backend, which connects to GitHub, Gemini AI and SQLite."
+    );
+    svg.setAttribute("class", "architecture-flow-svg");
 
-    const positions = [20, 170, 320];
+    // Arrow definitions
+    const defs = document.createElementNS(svgNS, "defs");
+    const marker = document.createElementNS(svgNS, "marker");
 
-    for (let i = 0; i < 2; i++) {
-        const line = document.createElementNS(svgNS, "line");
+    marker.setAttribute("id", "architectureArrow");
+    marker.setAttribute("markerWidth", "10");
+    marker.setAttribute("markerHeight", "10");
+    marker.setAttribute("refX", "8");
+    marker.setAttribute("refY", "3");
+    marker.setAttribute("orient", "auto");
 
-        line.setAttribute("x1", "350");
-        line.setAttribute("y1", String(positions[i] + 105));
-        line.setAttribute("x2", "350");
-        line.setAttribute("y2", String(positions[i + 1]));
-        line.setAttribute("class", "architecture-connection");
+    const arrowHead = document.createElementNS(svgNS, "path");
+    arrowHead.setAttribute("d", "M0,0 L0,6 L9,3 z");
+    arrowHead.setAttribute("fill", "#94a3b8");
 
-        svg.appendChild(line);
+    marker.appendChild(arrowHead);
+    defs.appendChild(marker);
+    svg.appendChild(defs);
+
+    // Reusable SVG text helper
+    function addText(x, y, value, className, anchor = "middle") {
+        const text = document.createElementNS(svgNS, "text");
+        text.setAttribute("x", String(x));
+        text.setAttribute("y", String(y));
+        text.setAttribute("class", className);
+        text.setAttribute("text-anchor", anchor);
+        text.textContent = value;
+        svg.appendChild(text);
+        return text;
     }
 
-    layers.forEach((layer, index) => {
-        const y = positions[index];
+    // Reusable architecture node
+    function addNode(x, y, width, height, title, details, color, subtitle) {
+        const group = document.createElementNS(svgNS, "g");
 
         const rect = document.createElementNS(svgNS, "rect");
-        rect.setAttribute("x", "100");
-        rect.setAttribute("y", String(y));
-        rect.setAttribute("width", "500");
-        rect.setAttribute("height", "105");
-        rect.setAttribute("rx", "10");
-        rect.setAttribute("fill", "#1e293b");
-        rect.setAttribute("stroke", layer.color);
-        rect.setAttribute("stroke-width", "2");
+        rect.setAttribute("x", x);
+        rect.setAttribute("y", y);
+        rect.setAttribute("width", width);
+        rect.setAttribute("height", height);
+        rect.setAttribute("rx", "14");
+        rect.setAttribute("class", "architecture-node-box");
+        rect.setAttribute("stroke", color);
 
-        svg.appendChild(rect);
+        group.appendChild(rect);
 
         const heading = document.createElementNS(svgNS, "text");
-        heading.setAttribute("x", "350");
-        heading.setAttribute("y", String(y + 25));
-        heading.setAttribute("class", "architecture-node-text");
-        heading.setAttribute("font-weight", "bold");
+        heading.setAttribute("x", x + width / 2);
+        heading.setAttribute("y", y + 30);
+        heading.setAttribute("class", "architecture-node-heading");
         heading.setAttribute("text-anchor", "middle");
-        heading.textContent = layer.title;
+        heading.textContent = title;
+        group.appendChild(heading);
 
-        svg.appendChild(heading);
+        const sub = document.createElementNS(svgNS, "text");
+        sub.setAttribute("x", x + width / 2);
+        sub.setAttribute("y", y + 52);
+        sub.setAttribute("class", "architecture-node-subtitle");
+        sub.setAttribute("text-anchor", "middle");
+        sub.textContent = subtitle;
+        group.appendChild(sub);
 
-        const itemText = document.createElementNS(svgNS, "text");
-        itemText.setAttribute("x", "350");
-        itemText.setAttribute("y", String(y + 55));
-        itemText.setAttribute("class", "architecture-node-text");
-        itemText.setAttribute("font-size", "12");
-        itemText.setAttribute("text-anchor", "middle");
-
-        const items = Array.isArray(layer.items) && layer.items.length
-            ? layer.items.slice(0, 3)
+        const safeDetails = Array.isArray(details) && details.length
+            ? details.slice(0, 3).map(item => String(item))
             : ["Not detected"];
 
-        items.forEach((item, itemIndex) => {
-            const tspan = document.createElementNS(svgNS, "tspan");
-
-            tspan.setAttribute("x", "350");
-            tspan.setAttribute("dy", itemIndex === 0 ? "0" : "20");
-            tspan.textContent = String(item);
-
-            itemText.appendChild(tspan);
+        safeDetails.forEach((detail, index) => {
+            const line = document.createElementNS(svgNS, "text");
+            line.setAttribute("x", x + width / 2);
+            line.setAttribute("y", y + 76 + index * 17);
+            line.setAttribute("class", "architecture-node-detail");
+            line.setAttribute("text-anchor", "middle");
+            line.textContent = detail.length > 34
+                ? detail.slice(0, 31) + "..."
+                : detail;
+            group.appendChild(line);
         });
 
-        svg.appendChild(itemText);
-    });
+        svg.appendChild(group);
+    }
+
+    // Reusable labeled connection
+    function addConnection(x1, y1, x2, y2, label, labelX, labelY) {
+        const line = document.createElementNS(svgNS, "line");
+        line.setAttribute("x1", x1);
+        line.setAttribute("y1", y1);
+        line.setAttribute("x2", x2);
+        line.setAttribute("y2", y2);
+        line.setAttribute("class", "architecture-flow-line");
+        line.setAttribute("marker-end", "url(#architectureArrow)");
+        svg.appendChild(line);
+
+        addText(labelX, labelY, label, "architecture-flow-label");
+    }
+
+    // Main application nodes
+    addNode(
+        35, 35, 250, 125,
+        "FRONTEND",
+        architecture.frontend,
+        "#3b82f6",
+        "User interface"
+    );
+
+    addNode(
+        325, 35, 250, 125,
+        "FASTAPI BACKEND",
+        architecture.backend_components?.length
+            ? architecture.backend_components
+            : architecture.backend,
+        "#a78bfa",
+        "Application logic and REST endpoints"
+    );
+
+    // Frontend to backend connection
+    addConnection(
+        285, 98, 325, 98,
+        "HTTP / JSON",
+        305, 83
+    );
+
+    // Backend to external services and database
+    addConnection(
+        450, 160, 155, 285,
+        "GitHub API",
+        245, 220
+    );
+
+    addConnection(
+        450, 160, 450, 285,
+        "AI analysis",
+        490, 225
+    );
+
+    addConnection(
+        450, 160, 745, 285,
+        "Database queries",
+        665, 220
+    );
+
+    // Service and storage nodes
+    addNode(
+        35, 300, 240, 125,
+        "GITHUB REST API",
+        ["Repository data", "Source files", "Pull requests"],
+        "#38bdf8",
+        "External service"
+    );
+
+    addNode(
+        330, 300, 240, 125,
+        "GEMINI AI",
+        ["Code analysis", "Review suggestions", "AI responses"],
+        "#c084fc",
+        "External AI service"
+    );
+
+    addNode(
+        625, 300, 240, 125,
+        "SQLITE DATABASE",
+        architecture.databases,
+        "#34d399",
+        "Local data storage"
+    );
+
+    // Diagram heading and explanatory footer
+    addText(
+        450, 475,
+        "CodeRubric application flow: Request → Processing → External services / Storage",
+        "architecture-flow-footer"
+    );
 
     container.appendChild(svg);
 }
