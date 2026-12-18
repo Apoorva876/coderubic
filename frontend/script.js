@@ -3669,3 +3669,146 @@ if (!button) {
         "Repository connection button missing. Check HTML id='analyzeBtn'."
     );
 }
+
+// ========================================
+// CODERUBRIC - REAL LOGIN & REGISTRATION
+// ========================================
+
+const demoLoginForm = document.getElementById("demoLoginForm");
+const demoLoginScreen = document.getElementById("demoLoginScreen");
+const demoLoginMessage = document.getElementById("demoLoginMessage");
+
+const authTitle = document.getElementById("authTitle");
+const authSubtitle = document.getElementById("authSubtitle");
+const authSwitchText = document.getElementById("authSwitchText");
+const authSwitchButton = document.getElementById("authSwitchButton");
+const registerNameGroup = document.getElementById("registerNameGroup");
+const demoLoginButton = document.getElementById("demoLoginButton");
+
+let isRegisterMode = false;
+
+if (authSwitchButton) {
+    authSwitchButton.addEventListener("click", function () {
+        isRegisterMode = !isRegisterMode;
+
+        registerNameGroup.hidden = !isRegisterMode;
+
+        document.getElementById("registerName").required = isRegisterMode;
+
+        authTitle.textContent = isRegisterMode
+            ? "Create Your Account"
+            : "Welcome Back";
+
+        authSubtitle.textContent = isRegisterMode
+            ? "Register to access CodeRubric."
+            : "Sign in to access your dashboard.";
+
+        authSwitchText.textContent = isRegisterMode
+            ? "Already have an account?"
+            : "Don't have an account?";
+
+        authSwitchButton.textContent = isRegisterMode
+            ? "Sign In"
+            : "Create Account";
+
+        demoLoginButton.textContent = isRegisterMode
+            ? "Create Account"
+            : "Sign In";
+
+        demoLoginMessage.textContent = "";
+        demoLoginForm.reset();
+    });
+}
+
+if (demoLoginForm) {
+    demoLoginForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        const email = document.getElementById("demoEmail").value.trim();
+        const password = document.getElementById("demoPassword").value;
+
+        const payload = {
+            email,
+            password
+        };
+
+        if (isRegisterMode) {
+            payload.full_name = document.getElementById("registerName").value.trim();
+
+            if (payload.full_name.length < 2) {
+                demoLoginMessage.textContent = "Please enter your full name.";
+                return;
+            }
+        }
+
+        const endpoint = isRegisterMode
+            ? "/api/auth/register"
+            : "/api/auth/login";
+
+        demoLoginButton.disabled = true;
+        demoLoginButton.textContent = "Please wait...";
+        demoLoginMessage.textContent = "";
+
+        try {
+            const response = await fetch(`${API_BASE}${endpoint}`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.detail || "Authentication failed.");
+            }
+
+            sessionStorage.setItem(
+                "coderubric_access_token",
+                result.access_token
+            );
+
+            demoLoginMessage.textContent = "";
+
+            demoLoginScreen.hidden = true;
+            appShell.hidden = false;
+
+        } catch (error) {
+            demoLoginMessage.textContent =
+                error.message || "Unable to connect to the server.";
+        } finally {
+            demoLoginButton.disabled = false;
+            demoLoginButton.textContent = isRegisterMode
+                ? "Create Account"
+                : "Sign In";
+        }
+    });
+}
+
+// ========================================
+// CODERUBRIC - LOGOUT
+// ========================================
+
+const logoutButton = document.getElementById("logoutButton");
+
+if (logoutButton) {
+    logoutButton.addEventListener("click", function () {
+        sessionStorage.removeItem("coderubric_access_token");
+
+        demoLoginForm.reset();
+        demoLoginMessage.textContent = "";
+
+        isRegisterMode = false;
+        registerNameGroup.hidden = true;
+
+        authTitle.textContent = "Welcome Back";
+        authSubtitle.textContent = "Sign in to access your dashboard.";
+        authSwitchText.textContent = "Don't have an account?";
+        authSwitchButton.textContent = "Create Account";
+        demoLoginButton.textContent = "Sign In";
+
+        demoLoginScreen.hidden = false;
+        appShell.hidden = true;
+    });
+}

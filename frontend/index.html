@@ -17,8 +17,60 @@
 
 <body>
 
-<div class="app-shell">
 
+<!-- AUTHENTICATION SCREEN -->
+<section class="demo-login-screen" id="demoLoginScreen">
+    <div class="demo-login-card">
+        <h1>CodeRubric</h1>
+        <p class="login-subtitle">AI-Powered GitHub Code Intelligence</p>
+
+        <h2 id="authTitle">Welcome Back</h2>
+        <p id="authSubtitle">Sign in to access your dashboard.</p>
+
+        <!-- LOGIN FORM -->
+        <form id="demoLoginForm">
+
+            <div id="registerNameGroup" hidden>
+                <label for="registerName">Full Name</label>
+                <input
+                    type="text"
+                    id="registerName"
+                    placeholder="Enter your full name">
+            </div>
+
+            <label for="demoEmail">Email Address</label>
+            <input
+                type="email"
+                id="demoEmail"
+                placeholder="Enter your email"
+                required>
+
+            <label for="demoPassword">Password</label>
+            <input
+                type="password"
+                id="demoPassword"
+                placeholder="Enter your password"
+                required
+                minlength="8">
+
+            <p id="demoLoginMessage"></p>
+
+            <button type="submit" id="demoLoginButton">
+                Sign In
+            </button>
+        </form>
+
+        <p class="auth-switch">
+            <span id="authSwitchText">Don't have an account?</span>
+            <button type="button" id="authSwitchButton">
+                Create Account
+            </button>
+        </p>
+    </div>
+</section>
+
+
+<div class="app-shell" id="appShell" hidden>
     <!-- SIDEBAR -->
     <aside class="sidebar" id="sidebar">
 
@@ -117,6 +169,11 @@
             <button class="nav-item" data-page="settings" type="button">
                 <span class="nav-icon">⚙</span>
                 <span class="nav-text">Settings</span>
+            </button>
+
+            <button class="nav-item" id="logoutButton" type="button">
+                <span class="nav-icon">↪</span>
+                <span class="nav-text">Logout</span>
             </button>
 
             <div class="sidebar-footer">
