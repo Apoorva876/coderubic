@@ -329,7 +329,9 @@ SOURCE_EXTENSIONS = (
 MAX_REVIEW_FILES = 20
 MAX_FILE_CHARS = 12000
 MAX_TOTAL_SOURCE_CHARS = 90000
-REVIEW_DB = Path(__file__).with_name("review_history.sqlite3")
+DATA_DIR = Path(os.getenv("DATA_DIR", str(Path(__file__).parent)))
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+REVIEW_DB = DATA_DIR / "review_history.sqlite3"
 
 def init_review_db():
     try:
