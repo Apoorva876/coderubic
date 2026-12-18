@@ -5,10 +5,14 @@ from dotenv import load_dotenv
 import re
 import sqlite3
 import time
+from datetime import timedelta
+from pwdlib import PasswordHash
+import jwt
+from pydantic import BaseModel, Field
 from io import BytesIO
 from xml.sax.saxutils import escape
 
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, JSONResponse
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
@@ -26,7 +30,14 @@ from datetime import datetime, timezone
 from urllib.parse import quote, urlsplit
 
 import httpx
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import (
+    FastAPI,
+    HTTPException,
+    Query,
+    Depends,
+    Request,
+)
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 from slowapi import Limiter, _rate_limit_exceeded_handler
@@ -36,8 +47,86 @@ from slowapi.middleware import SlowAPIMiddleware
 from services.gemini_service import generate_ai_response
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
+# ========================================
+# AUTHENTICATION CONFIGURATION
+# ========================================
+
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "").strip()
+JWT_ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 60
+
+if not JWT_SECRET_KEY:
+    raise RuntimeError("JWT_SECRET_KEY is missing from the .env file")
+
+password_hasher = PasswordHash.recommended()
+
+class RegisterRequest(BaseModel):
+    full_name: str = Field(min_length=2, max_length=80)
+    email: str = Field(min_length=5, max_length=254)
+    password: str = Field(min_length=8, max_length=128)
 
 
+class LoginRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+    password: str = Field(min_length=8, max_length=128)
+def create_access_token(user_id: int, email: str):
+    expires = datetime.now(timezone.utc) + timedelta(
+        minutes=ACCESS_TOKEN_EXPIRE_MINUTES
+    )
+
+    payload = {
+        "sub": str(user_id),
+        "email": email,
+        "exp": expires
+    }
+
+    return jwt.encode(
+        payload,
+        JWT_SECRET_KEY,
+        algorithm=JWT_ALGORITHM
+    )
+
+
+def verify_access_token(token: str):
+    try:
+        return jwt.decode(
+            token,
+            JWT_SECRET_KEY,
+            algorithms=[JWT_ALGORITHM]
+        )
+    except jwt.InvalidTokenError:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired login session"
+        )
+# ========================================
+# AUTHENTICATION DEPENDENCY
+# ========================================
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def require_authenticated_user(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+):
+    if credentials is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required. Please log in."
+        )
+
+    return verify_access_token(credentials.credentials)
+
+def normalize_email(email: str) -> str:
+    email = email.strip().lower()
+
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a valid email address"
+        )
+
+    return email
 
 # ============================================================
 # APPLICATION CONFIGURATION
@@ -48,6 +137,44 @@ app = FastAPI(
     description="AI-powered GitHub Repository Intelligence Platform",
     version="2.1.0",
 )
+
+# ========================================
+# JWT AUTHENTICATION MIDDLEWARE
+# ========================================
+
+@app.middleware("http")
+async def authenticate_api_requests(request: Request, call_next):
+    path = request.url.path
+
+    public_paths = {
+        "/api/auth/register",
+        "/api/auth/login",
+        "/api/health",
+    }
+
+    if request.method == "OPTIONS" or path in public_paths:
+        return await call_next(request)
+
+    if path.startswith("/api/"):
+        authorization = request.headers.get("Authorization", "")
+
+        if not authorization.startswith("Bearer "):
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Authentication required. Please log in."}
+            )
+
+        token = authorization.split(" ", 1)[1].strip()
+
+        try:
+            verify_access_token(token)
+        except HTTPException as exc:
+            return JSONResponse(
+                status_code=exc.status_code,
+                content={"detail": exc.detail}
+            )
+
+    return await call_next(request)
 # ============================================================
 # API RATE LIMITING
 # ============================================================
@@ -74,7 +201,90 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+@app.post("/api/auth/register")
+def register_user(data: RegisterRequest):
+    full_name = data.full_name.strip()
+    email = normalize_email(data.email)
 
+    if len(full_name) < 2:
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter your full name"
+        )
+
+    password_hash = password_hasher.hash(data.password)
+    created_at = datetime.now(timezone.utc).isoformat()
+
+    try:
+        with sqlite3.connect(REVIEW_DB) as db:
+            cursor = db.execute(
+                """
+                INSERT INTO users
+                (full_name, email, password_hash, created_at)
+                VALUES (?, ?, ?, ?)
+                """,
+                (full_name, email, password_hash, created_at)
+            )
+
+            user_id = cursor.lastrowid
+
+    except sqlite3.IntegrityError:
+        raise HTTPException(
+            status_code=409,
+            detail="An account with this email already exists"
+        )
+
+
+
+    token = create_access_token(user_id, email)
+
+    return {
+        "message": "Account created successfully",
+        "access_token": token,
+        "token_type": "bearer",
+        "user": {
+            "id": user_id,
+            "full_name": full_name,
+            "email": email
+        }
+    }
+@app.post("/api/auth/login")
+def login_user(data: LoginRequest):
+    email = normalize_email(data.email)
+
+    with sqlite3.connect(REVIEW_DB) as db:
+        db.row_factory = sqlite3.Row
+
+        user = db.execute(
+            """
+            SELECT id, full_name, email, password_hash
+            FROM users
+            WHERE email = ?
+            """,
+            (email,)
+        ).fetchone()
+
+    if not user or not password_hasher.verify(
+        data.password,
+        user["password_hash"]
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password"
+        )
+
+    token = create_access_token(user["id"], user["email"])
+
+    return {
+        "message": "Login successful",
+        "access_token": token,
+        "token_type": "bearer",
+        "user": {
+            "id": user["id"],
+            "full_name": user["full_name"],
+            "email": user["email"]
+        }
+    }
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "").strip()
 
 GITHUB_HEADERS = {
@@ -134,6 +344,15 @@ def init_review_db():
                 reviewed_at TEXT NOT NULL,
                 UNIQUE(repository, pr_number, reviewed_at)
             )""")
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS users (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    full_name TEXT NOT NULL,
+                    email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                    password_hash TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                )
+            """)
     except sqlite3.Error as error:
         raise RuntimeError(f"Could not initialize review history: {error}")
 
@@ -516,7 +735,7 @@ def export_review_pdf(review_id: int):
             status_code=500,
             detail=f"PDF generation failed: {error}",
         )
-    
+
 @app.get("/")
 def home():
     return {
@@ -569,7 +788,7 @@ def validate_github_url(url: str):
             or repo.startswith(".")
         ):
             raise ValueError
-         
+
         return owner, repo
 
     except (ValueError, AttributeError):
@@ -2089,7 +2308,7 @@ async def get_repository_commits(
             detail="Unable to connect to GitHub."
         )
 
-    
+
 # ============================================================
 # GITHUB BRANCH EXPLORER
 # ============================================================

@@ -57,7 +57,18 @@ const qualityFindings = document.getElementById("qualityFindings");
 // ========================================
 
 async function fetchJSON(url, options = {}) {
-    const response = await fetch(url, options);
+    const token = sessionStorage.getItem("coderubric_access_token");
+
+    const headers = new Headers(options.headers || {});
+
+    if (token) {
+        headers.set("Authorization", `Bearer ${token}`);
+    }
+
+    const response = await fetch(url, {
+        ...options,
+        headers
+    });
 
     let data;
 
@@ -68,6 +79,10 @@ async function fetchJSON(url, options = {}) {
     }
 
     if (!response.ok) {
+        if (response.status === 401) {
+            sessionStorage.removeItem("coderubric_access_token");
+        }
+
         const detail = data.detail || data.message;
 
         throw new Error(
@@ -1425,10 +1440,11 @@ async function loadRepositoryPullRequests() {
             `&state=${encodeURIComponent(currentPRState)}`;
 
         const response = await fetch(endpoint, {
-            headers: {
-                Accept: "application/json"
-            }
-        });
+    headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${sessionStorage.getItem("coderubric_access_token") || ""}`
+    }
+});
 
         const data = await response.json();
 
@@ -3117,11 +3133,12 @@ async function runPullRequestReview() {
             `&pr_number=${encodeURIComponent(pullRequestNumber)}`;
 
         const response = await fetch(endpoint, {
-            method: "POST",
-            headers: {
-                Accept: "application/json"
-            }
-        });
+    method: "POST",
+    headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${sessionStorage.getItem("coderubric_access_token") || ""}`
+    }
+});
 
         let data;
 
@@ -3464,8 +3481,13 @@ async function loadReviewHistory() {
 
                 try {
                     const response = await fetch(
-                        `${API_BASE}/api/reviews/history/${encodeURIComponent(review.id)}/pdf`
-                    );
+    `${API_BASE}/api/reviews/history/${encodeURIComponent(review.id)}/pdf`,
+    {
+        headers: {
+            Authorization: `Bearer ${sessionStorage.getItem("coderubric_access_token") || ""}`
+        }
+    }
+);
 
                     if (!response.ok) {
                         let message = "Could not generate PDF.";
